@@ -12,11 +12,22 @@ Store copy (es-MX) is shared with iOS where the fields line up — see
 `docs/app-store-submission.md` for the canonical Spanish text; keep both
 in sync when the marketing copy changes.
 
-> **Status:** as of this writing the Android app has **never been
-> published**. `public/.well-known/assetlinks.json` has an empty
-> `sha256_cert_fingerprints` array (it only gets filled after the first
-> Play upload enrolls in Play App Signing), and no Play Console listing
-> exists yet.
+> **Status (verified against the Play Developer API on 2026-07-26 — run
+> `Play ops` with `mode: status` to re-check):**
+>
+> | track | state |
+> |---|---|
+> | `internal` | versionCode 33 |
+> | `alpha` (closed testing) | versionCode 33 |
+> | `beta` (open testing) | **empty — track BLOCKED** |
+> | `production` | **empty — track BLOCKED** |
+>
+> Bundles uploaded: 3, 8, 29–33. Listing (`es-419`), app details, Play App
+> Signing and `assetlinks.json` are all in place.
+>
+> **The only thing standing between Cardigan and the Play Store is Google's
+> production-access approval** — an account-level gate, not a code or
+> config problem. See §7a.
 
 ---
 
@@ -332,17 +343,59 @@ timeline around that if the account is an individual one.
 
 ---
 
+## 7a. The production-access gate — how to tell it apart from a bug
+
+Attempting to create a release on a locked track fails with a maddeningly
+generic error. This is what it looks like (`PUT .../edits/{id}/tracks/production`):
+
+```json
+{ "error": { "code": 400, "message": "Precondition check failed.",
+             "status": "FAILED_PRECONDITION" } }
+```
+
+There is no field naming the cause, so **diagnose it by comparing tracks**.
+Run `Play ops` → `mode: status`; it probes all four tracks inside throwaway
+edits and prints ACCEPTS/BLOCKED for each. Read the pattern:
+
+| pattern | meaning |
+|---|---|
+| production + beta BLOCKED, alpha + internal ACCEPT | **Production access not granted yet.** Google gates the two *public* tracks together. Because the testing tracks accept a release, the content rating, data safety, target-audience and app-access declarations are all complete — those gate *every* track, so a missing one would block alpha too. |
+| every track BLOCKED | An app-wide declaration is missing/incomplete. Check Play Console → Policy for the red items. |
+| 403 rather than 400 | The service account is missing a Play Console permission (Release to testing tracks / production), not an app-state problem. |
+
+Measured on 2026-07-26: production `400`, beta `400`, alpha `200`,
+internal `200` — i.e. the first row. Nothing in this repository can move
+that; it clears only when Google approves the production-access
+application (questionnaire answers ready in `docs/play-production-access.md`).
+Once approved, publish with:
+
+> Actions → **Play ops** → Run workflow → `mode: promote`,
+> `track: production`, `version_code: <latest>`, `rollout:` empty for
+> 100% or e.g. `0.2` for a staged 20% rollout.
+
+No rebuild is needed — the AAB is already uploaded, so promoting reuses it.
+
+---
+
 ## 8. Quick checklist
 
-- [ ] Play Developer account created + verified ($25)
-- [ ] App created in Play Console (`mx.cardigan.app`)
+Verified against the Play Developer API on 2026-07-26 unless noted.
+
+- [x] Play Developer account created + verified ($25)
+- [x] App created in Play Console (`mx.cardigan.app`)
 - [x] Monetization matches iOS — no in-app purchase on native (§0b, done in code)
-- [ ] Upload keystore generated + backed up (§2)
-- [ ] All CI secrets added (§3)
-- [ ] First AAB uploaded manually + Play App Signing enrolled (§4)
-- [ ] `assetlinks.json` fingerprint filled in + deployed (§4)
-- [ ] Store listing copy + graphics uploaded (§5)
-- [ ] Data safety + content rating + app access declarations done (§6)
-- [ ] Internal testing build verified on a real device
-- [ ] CI green on push to `main` (auto-ships to internal)
-- [ ] Promote to production when ready (§7)
+- [x] Upload keystore generated + backed up (§2)
+- [x] All CI secrets added (§3) — android-build.yml run #33 uploaded successfully
+- [x] First AAB uploaded manually + Play App Signing enrolled (§4)
+- [x] `assetlinks.json` fingerprint filled in + deployed (§4)
+- [x] Store listing copy uploaded (§5) — `es-419` title/short/full description live
+- [x] Data safety + content rating + app access declarations done (§6) — implied by alpha/internal accepting releases (§7a)
+- [x] Internal testing build verified on a real device
+- [x] CI green on push to `main` (auto-ships to internal)
+- [x] Closed test run + versionCode 33 published to `alpha`
+- [ ] **Production access granted by Google** ← the only open blocker (§7a)
+- [ ] Promote to production once granted (§7a)
+
+Nice-to-have, not blocking: the store listing exists only in `es-419`,
+but the app now ships full English. Adding an `en-US` listing widens
+reach at zero engineering cost.

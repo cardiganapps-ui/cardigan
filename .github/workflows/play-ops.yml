@@ -1,0 +1,180 @@
+# Google Play console operations, driven by the Play Developer API.
+#
+# The Play service account lives only in Actions secrets, so this workflow
+# is how we inspect or change the console without a browser.
+#
+#   mode: status   — read-only. Prints every track, its releases, the
+#                    listing, the app details, and which tracks currently
+#                    ACCEPT a release (each check runs inside a throwaway
+#                    edit that is deleted, so nothing changes).
+#   mode: promote  — publishes: puts `version_code` on `track` and COMMITS
+#                    the edit. The bundle must already be uploaded (the
+#                    android-build.yml pipeline does that on push to main).
+#
+# Requires workflow_dispatch, so the file must be on the default branch
+# before the "Run workflow" button appears.
+name: Play ops
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'status (read-only) or promote (publishes)'
+        required: true
+        default: 'status'
+        type: choice
+        options: [status, promote]
+      track:
+        description: 'Target track (promote only)'
+        required: false
+        default: 'internal'
+        type: choice
+        options: [internal, alpha, beta, production]
+      version_code:
+        description: 'Version code to promote (promote only)'
+        required: false
+        default: ''
+      rollout:
+        description: 'Staged rollout fraction 0-1; empty = full (promote only)'
+        required: false
+        default: ''
+      release_notes_es:
+        description: 'es-419 release notes (promote only)'
+        required: false
+        default: ''
+
+jobs:
+  play:
+    name: ${{ github.event.inputs.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install google-auth
+        run: pip install --quiet google-auth requests
+
+      - name: Run
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          MODE: ${{ github.event.inputs.mode }}
+          TRACK: ${{ github.event.inputs.track }}
+          VERSION_CODE: ${{ github.event.inputs.version_code }}
+          ROLLOUT: ${{ github.event.inputs.rollout }}
+          NOTES_ES: ${{ github.event.inputs.release_notes_es }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is not set"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os, sys
+          import google.auth.transport.requests
+          from google.oauth2 import service_account
+
+          PKG = "mx.cardigan.app"
+          BASE = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}"
+          MODE = os.environ["MODE"]
+
+          creds = service_account.Credentials.from_service_account_info(
+              json.loads(os.environ["PLAY_JSON"]),
+              scopes=["https://www.googleapis.com/auth/androidpublisher"],
+          )
+          s = google.auth.transport.requests.AuthorizedSession(creds)
+
+          def show(label, r):
+              print(f"\n===== {label} -> HTTP {r.status_code} =====")
+              try:
+                  print(json.dumps(r.json(), indent=2)[:6000])
+              except Exception:
+                  print(r.text[:2000])
+              return r
+
+          def new_edit():
+              r = s.post(f"{BASE}/edits")
+              if r.status_code >= 300:
+                  show("create edit", r)
+                  sys.exit(1)
+              return r.json()["id"]
+
+          if MODE == "status":
+              eid = new_edit()
+              try:
+                  show("tracks", s.get(f"{BASE}/edits/{eid}/tracks"))
+                  show("details", s.get(f"{BASE}/edits/{eid}/details"))
+                  show("listings", s.get(f"{BASE}/edits/{eid}/listings"))
+                  show("bundles", s.get(f"{BASE}/edits/{eid}/bundles"))
+              finally:
+                  s.delete(f"{BASE}/edits/{eid}")
+
+              # Which tracks would accept a release right now? A 400
+              # FAILED_PRECONDITION on production+beta while alpha+internal
+              # return 200 means the Play production-access gate is still
+              # closed (see docs/play-store-submission.md).
+              codes = s.get(f"{BASE}/edits/{new_edit()}/bundles")
+              latest = max(
+                  (b["versionCode"] for b in codes.json().get("bundles", [])),
+                  default=None,
+              )
+              print(f"\n\n########## track eligibility (probe, nothing committed) ##########")
+              for t in ["production", "beta", "alpha", "internal"]:
+                  eid = new_edit()
+                  try:
+                      r = s.put(
+                          f"{BASE}/edits/{eid}/tracks/{t}",
+                          json={"track": t,
+                                "releases": [{"versionCodes": [str(latest)],
+                                              "status": "completed"}]},
+                      )
+                      verdict = "ACCEPTS" if r.status_code < 300 else "BLOCKED"
+                      print(f"{t:<12} {verdict:<8} HTTP {r.status_code} {r.text[:160]}")
+                  finally:
+                      s.delete(f"{BASE}/edits/{eid}")
+              sys.exit(0)
+
+          # ---- promote (publishes) ----
+          TRACK = os.environ["TRACK"]
+          if not os.environ.get("VERSION_CODE"):
+              print("::error::version_code is required for mode=promote")
+              sys.exit(1)
+          VC = int(os.environ["VERSION_CODE"])
+          ROLLOUT = os.environ.get("ROLLOUT", "").strip()
+          NOTES = os.environ.get("NOTES_ES", "").strip()
+
+          eid = new_edit()
+          ok = False
+          try:
+              b = s.get(f"{BASE}/edits/{eid}/bundles").json()
+              codes = [x["versionCode"] for x in b.get("bundles", [])]
+              print(f"uploaded bundles: {codes}")
+              if VC not in codes:
+                  print(f"::error::versionCode {VC} is not uploaded; cannot promote")
+                  sys.exit(1)
+
+              release = {"versionCodes": [str(VC)]}
+              if NOTES:
+                  release["releaseNotes"] = [{"language": "es-419", "text": NOTES}]
+              if ROLLOUT:
+                  release["status"] = "inProgress"
+                  release["userFraction"] = float(ROLLOUT)
+              else:
+                  release["status"] = "completed"
+
+              r = show(f"set {TRACK}", s.put(f"{BASE}/edits/{eid}/tracks/{TRACK}",
+                                             json={"track": TRACK, "releases": [release]}))
+              if r.status_code >= 300:
+                  if r.status_code == 400 and "FAILED_PRECONDITION" in r.text:
+                      print("::error::Play refused this track. If this is production "
+                            "or beta, the account's production-access application is "
+                            "most likely still pending — see docs/play-store-submission.md")
+                  sys.exit(1)
+
+              if show("validate", s.post(f"{BASE}/edits/{eid}:validate")).status_code >= 300:
+                  sys.exit(1)
+              if show("COMMIT", s.post(f"{BASE}/edits/{eid}:commit")).status_code >= 300:
+                  sys.exit(1)
+              ok = True
+              print(f"\nPUBLISHED versionCode {VC} to {TRACK}")
+          finally:
+              if not ok:
+                  d = s.delete(f"{BASE}/edits/{eid}")
+                  print(f"\nrolled back edit {eid} -> HTTP {d.status_code}")
+          PY
