@@ -20,7 +20,7 @@ on:
       track:
         description: 'Target track'
         required: false
-        default: 'production'
+        default: 'alpha'
       rollout:
         description: 'Fraction 0-1, or empty for full rollout'
         required: false
@@ -90,11 +90,13 @@ jobs:
                   "releaseNotes": [
                       {
                           "language": "es-419",
-                          "text": "Primera version publica de Cardigan.\n\n"
-                                  "- Agenda con sesiones recurrentes\n"
-                                  "- Expedientes, pagos y saldos automaticos\n"
-                                  "- Notas con cifrado opcional\n"
-                                  "- Recordatorios y sincronizacion de calendario",
+                          "text": "Cambios a partir de sus comentarios:\n\n"
+                                  "- La app ahora esta disponible en ingles y "
+                                  "sigue el idioma del dispositivo\n"
+                                  "- El recorrido inicial se adapta a tu profesion\n"
+                                  "- Se quito la vibracion al cerrar sesion y se "
+                                  "agrego un control de vibracion en Ajustes\n"
+                                  "- Mejoras de rendimiento y diseno",
                       }
                   ],
               }
