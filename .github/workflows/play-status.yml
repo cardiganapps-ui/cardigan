@@ -1,0 +1,73 @@
+# Read-only probe of the Google Play Console state.
+#
+# The Play Developer API service account lives only in Actions secrets, so
+# this workflow is the only way to ask the Play Console what it currently
+# thinks about the app: which tracks exist, what version codes are live on
+# each, and whether the listing/details are populated.
+#
+# It creates an edit, reads, then DELETES the edit — it never commits, so
+# it cannot change anything about the app.
+name: Play status (read-only)
+
+on:
+  push:
+    branches: [claude/google-play-store-publish-6j7njc]
+    paths:
+      - '.github/workflows/play-status.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: Probe Play Console
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install google-auth
+        run: pip install --quiet google-auth requests
+
+      - name: Query Play Developer API
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is not set"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os, sys
+          import google.auth.transport.requests
+          from google.oauth2 import service_account
+
+          PKG = "mx.cardigan.app"
+          BASE = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}"
+
+          info = json.loads(os.environ["PLAY_JSON"])
+          print(f"service account: {info.get('client_email')}")
+          creds = service_account.Credentials.from_service_account_info(
+              info, scopes=["https://www.googleapis.com/auth/androidpublisher"]
+          )
+          s = google.auth.transport.requests.AuthorizedSession(creds)
+
+          def show(label, r):
+              print(f"\n===== {label} -> HTTP {r.status_code} =====")
+              try:
+                  print(json.dumps(r.json(), indent=2)[:6000])
+              except Exception:
+                  print(r.text[:2000])
+
+          r = s.post(f"{BASE}/edits")
+          show("create edit", r)
+          if r.status_code >= 300:
+              print("\n::error::cannot create an edit - see body above")
+              sys.exit(1)
+          eid = r.json()["id"]
+
+          try:
+              show("tracks", s.get(f"{BASE}/edits/{eid}/tracks"))
+              show("details", s.get(f"{BASE}/edits/{eid}/details"))
+              show("listings", s.get(f"{BASE}/edits/{eid}/listings"))
+              show("bundles", s.get(f"{BASE}/edits/{eid}/bundles"))
+          finally:
+              d = s.delete(f"{BASE}/edits/{eid}")
+              print(f"\ndeleted edit {eid} -> HTTP {d.status_code}")
+          PY
