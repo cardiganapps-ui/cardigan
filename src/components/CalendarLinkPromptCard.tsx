@@ -177,7 +177,7 @@ export function CalendarLinkPromptCard() {
             </a>
           </div>
         ) : (
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}>
             <button
               type="button"
               className="btn btn-teal"

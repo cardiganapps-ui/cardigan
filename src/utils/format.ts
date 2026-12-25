@@ -98,6 +98,7 @@ export function setDisplayLocale(locale: "es-MX" | "en-US") {
 }
 
 const DATE_OPTS: Record<string, Intl.DateTimeFormatOptions> = {
+  dayLong:    { weekday: "long", day: "numeric", month: "long" },
   short:      { day: "numeric", month: "short" },
   shortDay:   { day: "numeric", month: "short", weekday: "short" },
   shortYear:  { day: "numeric", month: "short", year: "numeric" },
