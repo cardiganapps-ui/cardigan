@@ -8,6 +8,13 @@ import { useAuditLabel } from "./parts/auditLabels";
 import { AdminPage } from "./parts/AdminPage";
 import { AdminKPIGrid } from "./parts/AdminKPIGrid";
 import { AdminEmpty } from "./parts/AdminEmpty";
+import { AdminTable } from "./parts/AdminTable";
+import { StatusBadge } from "./parts/AccountBadge";
+import { fetchAllAccounts } from "../../lib/adminApi";
+import type { AdminAccount } from "../../lib/adminApi";
+import { buildCohorts, countByStatus, pickContactList, relativeDays } from "../../utils/adminActivity";
+import type { CohortRow } from "../../utils/adminActivity";
+import { MONETIZATION_ENABLED } from "../../config/monetization";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed analytics/audit rows
 type Row = any;
@@ -32,11 +39,30 @@ function fmtRelative(iso: string | null | undefined) {
   return new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
 }
 
+function fmtMonth(ym: string) {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("es-MX", { month: "short", year: "numeric" });
+}
+function fmtShare(n: number, total: number) {
+  return total > 0 ? `${n} (${Math.round((n / total) * 100)}%)` : "0";
+}
+
+const COHORT_COLUMNS = [
+  { key: "month", label: "Alta", render: (r: CohortRow) => <span style={{ fontWeight: 600 }}>{fmtMonth(r.month)}</span> },
+  { key: "signups", label: "Cuentas", align: "right" },
+  { key: "activated", label: "Con pacientes", align: "right", render: (r: CohortRow) => fmtShare(r.activated, r.signups) },
+  { key: "active", label: "Activas hoy", align: "right", render: (r: CohortRow) => fmtShare(r.active, r.signups) },
+];
+
 /* ── AdminOverview ──────────────────────────────────────────────────────
-   Landing page: hero KPI band + 30-day daily charts + a recent
-   activity feed. Composed via AdminPage + AdminKPIGrid; activity feed
+   Landing page: status tiles, who to contact, retention by signup
+   month, 30-day daily charts + a recent activity feed. Composed via AdminPage + AdminKPIGrid; activity feed
    gets a skeleton state instead of a "Cargando…" string. */
-export function AdminOverview({ onJump }: { onJump?: (page: string) => void }) {
+export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
+  onJump?: (page: string, filter?: string) => void;
+  onOpenUser?: (uid: string) => void;
+  currentAdminId?: string | null;
+}) {
   const { t } = useT();
   const auditLabel = useAuditLabel();
 
@@ -46,6 +72,17 @@ export function AdminOverview({ onJump }: { onJump?: (page: string) => void }) {
     fetchAuditLog({ limit: 20 }).catch(() => []),
   ]).then(([analytics, revenue, recent]) => ({ analytics, revenue, recent })), []);
   const { data, loading, error } = useAdminQuery("overview", fetcher);
+
+  // Same cache key as Usuarios, so opening either warms the other.
+  const usersQuery = useAdminQuery("users:all", fetchAllAccounts);
+  const accounts: AdminAccount[] = usersQuery.data || [];
+  const usersLoading = usersQuery.loading && !usersQuery.data;
+  // Statuses are absent (not zero) when the activity read failed.
+  const hasStatus = accounts.some((a) => a.status);
+  const byStatus = countByStatus(accounts);
+  const stat = (n: number) => (hasStatus ? n : "—");
+  const contacts = pickContactList(accounts, { excludeId: currentAdminId });
+  const cohorts = buildCohorts(accounts);
 
   const initialLoading = loading && !data;
   const hasError = !!error && !data;
@@ -61,36 +98,43 @@ export function AdminOverview({ onJump }: { onJump?: (page: string) => void }) {
       title={t("admin.overview.title")}
       subtitle={t("admin.overview.subtitle")}
     >
-      <AdminKPIGrid loading={initialLoading} loadingCount={6}>
+      <AdminKPIGrid loading={initialLoading || usersLoading} loadingCount={6}>
         <StatCard
           label="Usuarios"
           value={ov.users_total ?? 0}
-          sub={`${ov.users_active_30d ?? 0} activos · ${ov.users_blocked ?? 0} bloqueados`}
+          sub={`${ov.users_signups_30d ?? 0} ${ov.users_signups_30d === 1 ? "alta" : "altas"} en 30 días`}
           onClick={() => onJump?.("users")}
         />
         <StatCard
+          label="Activos"
+          value={stat(byStatus.active)}
+          sub="con actividad en 14 días"
+          accent="teal-dark"
+          onClick={() => onJump?.("users", "active")}
+        />
+        <StatCard
+          label="En riesgo"
+          value={stat(byStatus.at_risk)}
+          sub="15 a 30 días sin actividad"
+          onClick={() => onJump?.("users", "at_risk")}
+        />
+        <StatCard
+          label="Sin activar"
+          value={stat(byStatus.not_activated)}
+          sub="sin su primer paciente"
+          onClick={() => onJump?.("users", "not_activated")}
+        />
+        {MONETIZATION_ENABLED && <StatCard
           label="Suscripciones Pro"
           value={activeSubs}
           sub={`${fmtMoney(mrrCents / 100)} MRR`}
           accent="teal-dark"
           onClick={() => onJump?.("revenue")}
-        />
-        <StatCard
-          label="Activos 30d"
-          value={ov.users_active_30d ?? 0}
-          sub={`${ov.users_signups_30d ?? 0} altas en 30d`}
-          onClick={() => onJump?.("acquisition")}
-        />
+        />}
         <StatCard
           label="Sesiones"
           value={ov.sessions_total ?? 0}
           sub={`${ov.sessions_30d ?? 0} en 30 días`}
-        />
-        <StatCard
-          label="Pagos"
-          value={ov.payments_total ?? 0}
-          sub={`${ov.payments_30d ?? 0} en 30 días`}
-          onClick={() => onJump?.("revenue")}
         />
         <StatCard
           label="Pacientes"
@@ -98,6 +142,58 @@ export function AdminOverview({ onJump }: { onJump?: (page: string) => void }) {
           sub={`${ov.push_subscriptions ?? 0} con push`}
         />
       </AdminKPIGrid>
+
+      <AdminPage.Section title="A quién escribirle">
+        {usersLoading ? (
+          <div role="status" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="admin-activity-row" aria-hidden="true">
+                <span className="sk-bar sk-bar-sm" style={{ flex: 1, maxWidth: "55%" }} />
+                <span className="sk-bar sk-bar-xs" style={{ width: 56 }} />
+              </div>
+            ))}
+          </div>
+        ) : !hasStatus ? (
+          <AdminEmpty title="No se pudo leer la actividad" body="Recarga la página para intentarlo de nuevo." />
+        ) : contacts.length === 0 ? (
+          <AdminEmpty title="Nadie pendiente" body="Aquí aparecen quienes dejaron de usar Cardigan hace poco y las altas recientes sin pacientes." />
+        ) : (
+          contacts.map((a) => (
+            <button key={a.userId} type="button" className="admin-activity-row admin-contact-row"
+              onClick={() => onOpenUser?.(a.userId)}>
+              <span className="admin-activity-row-body">
+                <span className="admin-activity-row-actor">{a.fullName || a.email || "Sin nombre"}</span>
+                <span className="admin-contact-row-sub">
+                  {a.status === "not_activated"
+                    ? `Alta ${relativeDays(a.firstSeen)}, sin pacientes`
+                    : `${a.patientCount} ${a.patientCount === 1 ? "paciente" : "pacientes"}, última actividad ${relativeDays(a.lastActiveAt)}`}
+                </span>
+              </span>
+              <StatusBadge status={a.status} />
+            </button>
+          ))
+        )}
+      </AdminPage.Section>
+
+      <AdminPage.Section title="Retención por mes de alta">
+        <AdminTable
+          columns={COHORT_COLUMNS}
+          rows={cohorts}
+          rowKey={(r: CohortRow) => r.month}
+          loading={usersLoading}
+          skeletonRows={5}
+          empty={<AdminEmpty title="Aún no hay altas" />}
+          ariaLabel="Retención por mes de alta"
+          mobileLayout={(r: CohortRow) => ({
+            primary: fmtMonth(r.month),
+            meta: [
+              <span key="s">{r.signups} {r.signups === 1 ? "cuenta" : "cuentas"}</span>,
+              <span key="a">{fmtShare(r.activated, r.signups)} con pacientes</span>,
+              <span key="r">{hasStatus ? fmtShare(r.active, r.signups) : "—"} activas hoy</span>,
+            ],
+          })}
+        />
+      </AdminPage.Section>
 
       <AdminPage.Section title={t("admin.overview.sectionDaily")} padded>
         {initialLoading ? (
@@ -150,7 +246,7 @@ export function AdminOverview({ onJump }: { onJump?: (page: string) => void }) {
         ) : recent.length === 0 ? (
           <AdminEmpty
             title="Aún no hay actividad"
-            body="Las acciones administrativas (bloqueos, cambios de profesión, comp) aparecerán aquí cuando ocurran."
+            body="Las acciones administrativas (bloqueos, mensajes, cambios de profesión) aparecerán aquí cuando ocurran."
           />
         ) : (
           <div>

@@ -1132,6 +1132,8 @@ export default {
     signOutEverywhereExplain: "Esto cerrará tu sesión aquí y revocará el acceso en todos los demás dispositivos donde hayas iniciado sesión. Tendrás que volver a entrar en cada uno.",
     signOutEverywhereCta: "Cerrar sesión en todos lados",
     sectionAccount: "Cuenta",
+    freePlanTitle: "Cardigan es gratis",
+    freePlanSub: "Todas las funciones incluidas. Sin tarjeta, sin prueba, sin cobros.",
     sectionAppearance: "Apariencia",
     sectionFeatures: "Funciones",
     groupsFeature: "Grupos",
@@ -1836,6 +1838,7 @@ export default {
         toggle_code: "C\u00f3digo alternado",
         recover_encryption: "Recuperaci\u00f3n de cifrado",
         view_as: "Ver como usuario",
+        send_notification: "Mensaje enviado",
         saved_view_create: "Vista guardada creada",
         saved_view_update: "Vista guardada editada",
         saved_view_delete: "Vista guardada eliminada",
@@ -1844,7 +1847,7 @@ export default {
 
     overview: {
       title: "Resumen",
-      subtitle: "Salud del producto en una p\u00e1gina: KPIs del mes, actividad diaria y los \u00faltimos eventos de admin.",
+      subtitle: "Qui\u00e9n usa Cardigan hoy, a qui\u00e9n conviene escribirle y c\u00f3mo retiene cada mes.",
       kpiUsers: "Usuarios",
       kpiUsersSub: "{active} activos \u00b7 {blocked} bloqueados",
       kpiSignups: "Altas",
@@ -1924,7 +1927,7 @@ export default {
 
     health: {
       title: "Salud del sistema",
-      subtitle: "Estado externo y banderas operativas. Sin m\u00e9tricas internas \u2014 esas viven en Resumen.",
+      subtitle: "Recordatorios, tareas diarias, correo e interruptores, en vivo.",
       sectionDashboards: "Dashboards externos",
       sectionFlags: "Banderas operativas",
       dashboardVercel: "Vercel",
@@ -1945,7 +1948,7 @@ export default {
 
     users: {
       title: "Usuarios",
-      subtitle: "Todas las cuentas registradas. Filtros por tier; b\u00fasqueda por nombre o email.",
+      subtitle: "Qui\u00e9n usa Cardigan, qui\u00e9n se est\u00e1 enfriando y qui\u00e9n nunca arranc\u00f3.",
       searchPlaceholder: "Buscar por nombre o email\u2026",
       empty: "Sin cuentas.",
       emptyBody: "Cuando alguien se registre, aparecer\u00e1 aqu\u00ed.",

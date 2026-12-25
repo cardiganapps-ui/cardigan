@@ -272,6 +272,16 @@ Files under `api/*.ts` become `/api/*` routes — but **files with names startin
 - **ARCO contact** is `privacy@cardigan.mx`. Update both the policy body and any external-facing copy if this changes.
 - **Legal review before marketing**: the policy text shipped is a first draft. Get a Mexican data-privacy lawyer to review before claiming LFPDPPP compliance externally.
 
+### ⚠️ Cardigan is currently FREE (`MONETIZATION_ENABLED = false`)
+`src/config/monetization.ts` is the single switch, read by both `src/` and `api/`. While it is false, **no user may see a trial, a price, "Pro", or a referral reward anywhere**, and nothing may be blocked behind a plan. That covers:
+- **App:** `useSubscription` returns full access; Pro/trial/referral surfaces stay hidden. Ajustes shows "Cardigan es gratis".
+- **Server:** `cardi-ask` and `ocr-receipt` skip the Pro gate; `stripe-checkout` and `stripe-create-subscription` refuse with 403.
+- **Email:** `isLifecycleKindAllowed` (`api/_cohorts.ts`) blocks the trial, win-back and referral emails.
+- **Admin:** plan badges, Ingresos, Códigos and comp actions are hidden; Usuarios shows activity status (`src/utils/adminActivity.ts`).
+- **NOT covered by the switch (static copy):** `index.html` JSON-LD, `public/**` pages (from `scripts/build-profession-pages.mjs`; blog and `/pacientes/` by hand) and the store listings in `docs/`. If a paid plan returns, update these too.
+
+The section below describes the dormant paid plan.
+
 ### Stripe SaaS subscriptions (Cardigan Pro)
 The therapist-facing billing layer — entirely separate from patient `payments` / `sessions` (those are the therapist's own bookkeeping; this is the therapist paying us).
 

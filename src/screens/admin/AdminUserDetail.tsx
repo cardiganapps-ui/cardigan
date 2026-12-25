@@ -2,7 +2,9 @@ import { useState, useCallback, useMemo } from "react";
 import { fetchUserDetail, fetchAuditLog, fetchUserRatings, logAdminViewAs } from "../../hooks/useCardiganData";
 import { useT } from "../../i18n/index";
 import { UserActionsMenu } from "./parts/UserActionsMenu";
-import { TierBadge } from "./parts/TierBadge";
+import { AccountBadge } from "./parts/AccountBadge";
+import { MONETIZATION_ENABLED } from "../../config/monetization";
+import { relativeDays } from "../../utils/adminActivity";
 import { useAdminQuery, invalidateAdminCache } from "./useAdminQuery";
 import { useAuditLabel } from "./parts/auditLabels";
 import { AdminTable } from "./parts/AdminTable";
@@ -69,9 +71,12 @@ function initialsFor(name: string | null | undefined, email: string | null | und
        <TierBadge> (which itself routes through AdminBadge now).
      • Empty states use <AdminEmpty>.
      • Hardcoded Spanish strings routed through useT(). */
-export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedded = false }: {
+export function AdminUserDetail({ uid, listAccount, onViewAs, onMessage, onBack, currentAdminId, embedded = false }: {
   uid: string;
+  /** The row from the Usuarios list: carries status + last activity. */
+  listAccount?: Row;
   onViewAs?: (uid: string) => void;
+  onMessage?: (uid: string) => void;
   onBack?: () => void;
   currentAdminId?: string | null;
   embedded?: boolean;
@@ -171,7 +176,7 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
   const TABS = [
     { k: "profile",      l: t("admin.userDetail.tabProfile") },
     { k: "activity",     l: t("admin.userDetail.tabActivity") },
-    { k: "subscription", l: t("admin.userDetail.tabSubscription") },
+    ...(MONETIZATION_ENABLED ? [{ k: "subscription", l: t("admin.userDetail.tabSubscription") }] : []),
     { k: "usage",        l: t("admin.userDetail.tabUsage") },
     { k: "devices",      l: t("admin.userDetail.tabDevices") },
     { k: "audit",        l: t("admin.userDetail.tabAudit") },
@@ -186,8 +191,7 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="admin-user-name">
               <span>{profile.full_name || <span style={{ color: "var(--admin-text-faint)", fontStyle: "italic", fontWeight: 600 }}>{t("admin.noName")}</span>}</span>
-              {account.isPatient && <AdminBadge tone="info">{t("admin.users.tier.patient")}</AdminBadge>}
-              {!account.isPatient && <TierBadge account={account} />}
+              <AccountBadge account={{ ...account, status: listAccount?.status }} />
               {account.blocked && <AdminBadge tone="danger">Bloqueado</AdminBadge>}
             </div>
             {profile.email && (
@@ -206,6 +210,12 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
                   Alta {fmtRelativeShort(profile.created_at)}
                 </AdminBadge>
               )}
+              {listAccount?.lastActiveAt && (
+                <AdminBadge tone="neutral" title={fmtDateTime(listAccount.lastActiveAt)}>
+                  Última actividad {relativeDays(listAccount.lastActiveAt)}
+                </AdminBadge>
+              )}
+              {listAccount?.emailConfirmed === false && <AdminBadge tone="warn">Correo sin confirmar</AdminBadge>}
             </div>
           </div>
         </div>
@@ -214,6 +224,7 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
           account={account}
           currentAdminId={currentAdminId}
           onViewAs={handleViewAs}
+          onMessage={onMessage}
           onAction={(meta: Row) => {
             invalidateAdminCache("users:all");
             invalidateAdminCache("audit");
@@ -272,7 +283,7 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
           {tab === "activity" && (
             <UserActivityTab
               profile={profile}
-              subscription={subscription}
+              subscription={MONETIZATION_ENABLED ? subscription : null}
               privacy={privacy}
               audit={audit}
             />

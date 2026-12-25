@@ -1161,6 +1161,8 @@ const en: EnDict = {
     signOutEverywhereExplain: "This will sign you out here and revoke access on every other device where you're signed in. You'll have to sign in again on each one.",
     signOutEverywhereCta: "Sign out everywhere",
     sectionAccount: "Account",
+    freePlanTitle: "Cardigan is free",
+    freePlanSub: "Every feature included. No card, no trial, no charges.",
     sectionAppearance: "Appearance",
     sectionFeatures: "Features",
     groupsFeature: "Groups",
@@ -1866,6 +1868,7 @@ const en: EnDict = {
         toggle_code: "Code toggled",
         recover_encryption: "Encryption recovery",
         view_as: "View as user",
+        send_notification: "Message sent",
         saved_view_create: "Saved view created",
         saved_view_update: "Saved view edited",
         saved_view_delete: "Saved view deleted",
@@ -1874,7 +1877,7 @@ const en: EnDict = {
 
     overview: {
       title: "Overview",
-      subtitle: "Product health on one page: monthly KPIs, daily activity, and the latest admin events.",
+      subtitle: "Who uses Cardigan today, who is worth a message, and how each month retains.",
       kpiUsers: "Users",
       kpiUsersSub: "{active} active · {blocked} blocked",
       kpiSignups: "Sign-ups",
@@ -1954,7 +1957,7 @@ const en: EnDict = {
 
     health: {
       title: "System health",
-      subtitle: "External status and operational flags. No internal metrics — those live in Overview.",
+      subtitle: "Reminders, daily jobs, email and switches, live.",
       sectionDashboards: "External dashboards",
       sectionFlags: "Operational flags",
       dashboardVercel: "Vercel",
@@ -1975,7 +1978,7 @@ const en: EnDict = {
 
     users: {
       title: "Users",
-      subtitle: "All registered accounts. Filters by tier; search by name or email.",
+      subtitle: "Who uses Cardigan, who is cooling off, and who never started.",
       searchPlaceholder: "Search by name or email…",
       empty: "No accounts.",
       emptyBody: "When someone signs up, they'll appear here.",

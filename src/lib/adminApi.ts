@@ -1,4 +1,6 @@
 import { supabase } from "../supabaseClient";
+import { userStatus } from "../utils/adminActivity";
+import type { UserStatus } from "../utils/adminActivity";
 
 /* ── Admin API ────────────────────────────────────────────────────────
    The admin-only data fetchers + mutations (user management, saved
@@ -37,19 +39,25 @@ export interface AdminAccount {
   trialExtensionDays?: number;
   tier?: string | null;
   daysLeftInTrial?: number | null;
+  lastActiveAt?: string | null;
+  lastSignInAt?: string | null;
+  emailConfirmed?: boolean;
+  /** null for patient logins, or when activity could not be loaded. */
+  status?: UserStatus | null;
 }
 
 export async function fetchAllAccounts() {
-  // Three indexed reads run in parallel — sequential awaits added a
+  // Four reads run in parallel — sequential awaits added a
   // visible "page is loading" delay on the admin Users tab even on
   // a fast connection because each round-trip waited for the prior
   // one. Promise.allSettled keeps the partial-failure semantics
   // (panel still renders if subscriptions read fails, etc.).
-  const [pRes, profRes, subRes] = await Promise.allSettled([
+  const [pRes, profRes, subRes, actRes] = await Promise.allSettled([
     supabase.from("patients").select("user_id, name, created_at").order("created_at"),
     supabase.rpc("get_user_profiles"),
     supabase.from("user_subscriptions")
       .select("user_id, status, current_period_end, cancel_at_period_end, cancel_at, comp_granted, comp_granted_at, comp_reason, referral_rewards_count, default_payment_method, trial_extension_days"),
+    fetchUserActivity(),
   ]);
   let pData: Row[] = [], profileData: Row[] = [], subscriptionData: Row[] = [];
   if (pRes.status === "fulfilled") pData = pRes.value.data || [];
@@ -183,7 +191,37 @@ export async function fetchAllAccounts() {
       acct.daysLeftInTrial = 0;
     }
   }
+  // Retention status. If the activity read failed we leave status null
+  // (the UI shows "—") rather than calling a busy user inactive.
+  if (actRes.status === "fulfilled") {
+    for (const acct of accounts.values()) {
+      const a = actRes.value[acct.userId];
+      acct.lastActiveAt = a?.lastActiveAt || null;
+      acct.lastSignInAt = a?.lastSignInAt || null;
+      acct.emailConfirmed = a ? !!a.emailConfirmed : undefined;
+      acct.status = userStatus(acct, now);
+    }
+  } else {
+    console.error("fetchAllAccounts: activity read failed", actRes.reason);
+  }
   return [...accounts.values()];
+}
+
+async function adminGet(path: string) {
+  const headers = await authHeaders();
+  const res = await fetch(path, { method: "GET", headers });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "Fetch failed");
+  return j;
+}
+
+export async function fetchUserActivity(): Promise<Record<string, Row>> {
+  return (await adminGet("/api/admin-user-activity")).users || {};
+}
+
+/* Reminders, daily jobs, email delivery and switches for Admin → Salud. */
+export async function fetchAdminHealth(): Promise<Row> {
+  return adminGet("/api/admin-health");
 }
 
 async function authHeaders() {
@@ -209,14 +247,14 @@ export async function adminBlockUser(userId: string, block: boolean) {
   return res.json();
 }
 
-// Admin → in-app inbox: send a 'system' notification to one user or
-// broadcast to all. Backs the AdminMessages compose UI.
-export async function adminNotify({ title, body, url, userId, broadcast }: { title?: string; body?: string; url?: string | null; userId?: string | null; broadcast?: boolean }) {
+// Admin → in-app inbox: send a 'system' notification to one user, a
+// chosen group, or everyone. Backs the AdminMessages compose UI.
+export async function adminNotify({ title, body, url, userId, userIds, broadcast }: { title?: string; body?: string; url?: string | null; userId?: string | null; userIds?: string[]; broadcast?: boolean }) {
   const headers = await authHeaders();
   const res = await fetch("/api/admin-notify", {
     method: "POST",
     headers,
-    body: JSON.stringify({ title, body, url, userId, broadcast }),
+    body: JSON.stringify({ title, body, url, userId, userIds, broadcast }),
   });
   if (!res.ok) {
     let msg = "Send failed";

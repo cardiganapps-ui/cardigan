@@ -39,6 +39,8 @@
    product). HTML is intentionally minimal — Cardigan's brand voice
    is plain prose with one CTA, not a marketing template. */
 
+import { isLifecycleKindAllowed } from "./_cohorts.js";
+import { MONETIZATION_ENABLED } from "../src/config/monetization.js";
 import { sendTransactionalEmail } from "./_email.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -58,7 +60,7 @@ function compose(kind: Row, ctx: Row): Row {
         subject: "¿Cómo va tu primera semana con Cardigan?",
         html: htmlWrap(`
           <p>Hola ${escapeHtml(firstName)},</p>
-          <p>Vemos que ya empezaste a probar Cardigan — qué bueno tenerte.</p>
+          <p>Qué bueno tenerte en Cardigan.${MONETIZATION_ENABLED ? "" : " Es completamente gratis: todas las funciones están incluidas, sin tarjeta y sin periodo de prueba."}</p>
           <p>Si todavía no has agregado a tu primer paciente o registrado tu primera sesión, te dejamos el atajo:</p>
           <p style="margin:24px 0;"><a href="${APP_URL}" style="background:#2E2E2E;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700;">Abrir Cardigan</a></p>
           <p>Si tienes cualquier duda, contesta este correo y te respondo personalmente.</p>
@@ -185,6 +187,12 @@ function escapeHtml(s: Row): string {
 export async function sendLifecycleEmail(svc: Row, { userId, email, firstName, kind, invoiceUrl, endDateStr }: Row): Promise<Row> {
   if (!userId || !email || !kind) {
     return { ok: false, error: "missing userId/email/kind" };
+  }
+  // Last line of defence: whatever the caller asks for, never tell a
+  // user about a trial or a price while Cardigan is free. Checked before
+  // the slot is claimed so nothing is recorded as sent.
+  if (!isLifecycleKindAllowed(kind, MONETIZATION_ENABLED)) {
+    return { ok: true, sent: false, reason: "monetization_off" };
   }
   const composed = compose(kind, { firstName, invoiceUrl, endDateStr });
   if (!composed) return { ok: false, error: `unknown kind: ${kind}` };

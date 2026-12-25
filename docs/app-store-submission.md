@@ -12,7 +12,7 @@ those change.
 - **Marketing URL:** `https://cardigan.mx`
 - **Primary language:** Spanish (Mexico)
 - **Primary category:** Business · **Secondary:** Productivity *(avoid "Medical" — it triggers stricter review and this is a record-keeping tool, not a medical device)*
-- **Price:** Free *(the Pro subscription is sold off-App-Store on the web; iOS shows no purchase UI per the reader-app model — see §1)*
+- **Price:** Free *(no paid plan exists while `MONETIZATION_ENABLED` is false)*
 
 **App name (≤30):**
 ```
@@ -24,7 +24,7 @@ Agenda, pagos y expedientes
 ```
 **Promotional text (≤170, editable without review):**
 ```
-Lleva tu consulta en una sola app: agenda, expedientes, pagos y notas, con recordatorios automáticos y cifrado opcional. 30 días gratis, sin tarjeta.
+Lleva tu consulta en una sola app: agenda, expedientes, pagos y notas, con recordatorios automáticos y cifrado opcional. Gratis, sin tarjeta.
 ```
 **Keywords (≤100, comma-separated):**
 ```
@@ -49,8 +49,8 @@ Cardigan se adapta a tu profesión: el vocabulario y los campos cambian según s
 PRIVACIDAD
 Tus datos están aislados por cuenta. Las notas pueden cifrarse con una contraseña que nunca sale de tu dispositivo. Cumplimos con la LFPDPPP. Aviso: https://cardigan.mx/privacidad/
 
-PRUEBA GRATIS
-Empieza con 30 días gratis, sin tarjeta. Después, Cardigan Pro está disponible por suscripción (se gestiona desde cardigan.mx).
+GRATIS
+Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin compras dentro de la app.
 
 ¿Dudas? Escríbenos a privacy@cardigan.mx.
 ```
@@ -93,18 +93,14 @@ screen (Inicio, Agenda, Pacientes, Finanzas, notes, documents).
 TEST ACCOUNT (full read/write)
   Email:    <REVIEWER TEST EMAIL — create a dedicated reviewer account>
   Password: <REVIEWER TEST PASSWORD>
-This account is on an active trial/comp so all features are available.
+All features are available to every account.
 
 SIGN IN WITH APPLE
 Sign in with Apple is supported on the login screen and completes natively.
 
-SUBSCRIPTION MODEL (why there is no in-app purchase)
-Cardigan is a multiplatform business service. The optional "Cardigan Pro"
-subscription is sold and managed only on our website (cardigan.mx) and via
-other platforms — it is NOT offered, priced, or linked inside the iOS app, in
-line with App Store Review Guideline 3.1.3(a). The iOS app shows an
-informational line only; there is no purchase UI to review. Existing
-subscribers simply sign in and their account already has access.
+PRICING
+Cardigan is completely free on every platform. There is no subscription,
+trial or in-app purchase, in the app or on our website.
 
 PUSH NOTIFICATIONS
 Used only for optional session reminders, requested with context (after the

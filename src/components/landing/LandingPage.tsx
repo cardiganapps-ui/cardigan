@@ -60,6 +60,10 @@ const FEATURES = [
 
 const FAQS = [
   {
+    q: "¿Cuánto cuesta?",
+    a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros.",
+  },
+  {
     q: "¿Funciona en mi celular?",
     a: "Sí. Cardigan está pensada para usarse desde el celular y se instala como app desde Safari o Chrome. También funciona en computadora.",
   },

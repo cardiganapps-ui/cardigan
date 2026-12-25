@@ -1,3 +1,4 @@
+import { MONETIZATION_ENABLED } from "../config/monetization";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "../supabaseClient";
 import { passkeysAvailable, passkeyPlatformAuthenticatorAvailable } from "../config/passkeys";
@@ -305,6 +306,9 @@ export function useEngagementPrompts({
   const [subscriptionSuccessOpen, setSubscriptionSuccessOpen] = useState(false);
   const prevSubActiveRef = useRef(false);
   useEffect(() => {
+    // There is no "Pro" to welcome anyone to while Cardigan is free, not
+    // even for accounts with an old comp grant.
+    if (!MONETIZATION_ENABLED) return;
     if (demo || viewAsUserId) return;
     if (!user?.id) return;
     const isActiveNow = !!(subscription.subscribedActive || subscription.compGranted);

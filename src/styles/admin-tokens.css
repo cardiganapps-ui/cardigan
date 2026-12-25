@@ -1154,6 +1154,46 @@ html[data-theme="dark"] .admin-shell {
   color: var(--admin-text);
 }
 .admin-activity-row:last-child { border-bottom: none; }
+/* Mensajes: chosen recipient + search results. */
+.admin-recipient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.admin-recipient-results {
+  margin-top: 6px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+/* Tappable variant: a person in the "A quién escribirle" list or the
+   recipient picker. Two lines, full-width, 44px+ target. */
+.admin-contact-row {
+  width: 100%;
+  min-height: 52px;
+  border-width: 0 0 1px;
+  background: transparent;
+  color: var(--admin-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-contact-row:hover,
+.admin-contact-row:focus-visible { background: var(--admin-surface-2); }
+.admin-contact-row-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--admin-text-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .admin-activity-row-icon {
   width: 24px; height: 24px;
   border-radius: 50%;

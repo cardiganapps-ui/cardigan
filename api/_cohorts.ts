@@ -17,6 +17,25 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 
+/* Lifecycle emails that only make sense while a paid plan exists: they
+   mention a trial ending, a price, or a referral reward. Everything
+   else (onboarding, rating request) is plan-neutral. Stripe receipts
+   (payment_failed, pro_*) are not listed: only a real subscription can
+   trigger them, and checkout is closed while Cardigan is free. */
+const PAID_PLAN_KINDS = new Set([
+  "trial_day_25",
+  "trial_winback_day_37",
+  "referral_nudge_v1",
+  "referral_nudge_v2",
+  "referral_nudge_v3",
+]);
+
+/** False when `kind` would tell a user about a paid plan that does not
+ *  currently exist. */
+export function isLifecycleKindAllowed(kind: string, monetizationEnabled: boolean): boolean {
+  return monetizationEnabled || !PAID_PLAN_KINDS.has(kind);
+}
+
 export function cohortWindow(daysSince: number, windowDays: number, now: number = Date.now()): Row {
   const upper = new Date(now - daysSince * 86_400_000).toISOString();
   const lower = new Date(now - (daysSince + windowDays) * 86_400_000).toISOString();

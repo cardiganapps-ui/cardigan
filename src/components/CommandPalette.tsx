@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { IconSearch, IconX, IconUsers, IconCalendar, IconDollar, IconClipboard, IconDocument, IconHome, IconUserPlus, IconCalendarPlus, IconShield, IconBarChart, IconTrendingUp, IconTag, IconBug, IconActivity } from "./Icons";
+import { IconSearch, IconX, IconUsers, IconMail, IconCalendar, IconDollar, IconClipboard, IconDocument, IconHome, IconUserPlus, IconCalendarPlus, IconShield, IconBarChart, IconTrendingUp, IconTag, IconBug, IconActivity } from "./Icons";
 import { useCardiganMain } from "../context/CardiganContext";
 import { useEscape } from "../hooks/useEscape";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useViewport } from "../hooks/useViewport";
 import { useT } from "../i18n/index";
+import { MONETIZATION_ENABLED } from "../config/monetization";
 import { fetchAllAccounts } from "../hooks/useCardiganData";
 import { useAdminCommands, recordAdminRecent } from "../screens/admin/parts/useAdminCommands";
 import { isNative } from "../lib/platform";
@@ -34,7 +35,8 @@ const ADMIN_COMMANDS = [
   { id: "admin:audit",       group: "Admin", label: "Admin · Auditoría",    target: "admin/audit",       Icon: IconShield },
   { id: "admin:health",      group: "Admin", label: "Admin · Salud",        target: "admin/health",      Icon: IconActivity },
   { id: "admin:metrics",     group: "Admin", label: "Admin · Métricas",     target: "admin/overview",    Icon: IconBarChart },
-];
+  { id: "admin:messages",    group: "Admin", label: "Admin · Mensajes",     target: "admin/messages",    Icon: IconMail },
+].filter((c) => MONETIZATION_ENABLED || (c.id !== "admin:revenue" && c.id !== "admin:codes"));
 
 const ACTION_COMMANDS = [
   { id: "action:patient",  group: "Crear",     labelKey: "fab.patient",  fabKey: "patient",  Icon: IconUserPlus },

@@ -1,6 +1,7 @@
-import { IconHome, IconUsers, IconTag, IconShield, IconMenu } from "../../../components/Icons";
+import { IconHome, IconUsers, IconTag, IconBell, IconShield, IconMenu } from "../../../components/Icons";
 import { useT } from "../../../i18n/index";
 import { haptic } from "../../../utils/haptics";
+import { MONETIZATION_ENABLED } from "../../../config/monetization";
 
 /* ── AdminBottomTabs ────────────────────────────────────────────────────
    Mobile-only (≤900px) bottom tab strip mirroring `BottomTabs.jsx`'s
@@ -13,10 +14,13 @@ import { haptic } from "../../../utils/haptics";
 
    Cuts cross-section nav from 2 taps (open drawer → tap item) to 1 on
    phone. */
-const TABS = [
+const TABS: { key: string; Icon: typeof IconHome; labelKey?: string; label?: string }[] = [
   { key: "overview", Icon: IconHome,   labelKey: "admin.overview.title" },
   { key: "users",    Icon: IconUsers,  labelKey: "admin.users.title" },
-  { key: "codes",    Icon: IconTag,    labelKey: "admin.codes.title" },
+  // Discount codes have nothing to discount while Cardigan is free.
+  MONETIZATION_ENABLED
+    ? { key: "codes",    Icon: IconTag,  labelKey: "admin.codes.title" }
+    : { key: "messages", Icon: IconBell, label: "Mensajes" },
   { key: "audit",    Icon: IconShield, labelKey: "admin.audit.title" },
 ];
 
@@ -47,7 +51,7 @@ export function AdminBottomTabs({ section, onChange, onMore, moreActive = false 
               }}
             >
               <span className="admin-bottom-tab-icon"><tab.Icon size={20} /></span>
-              <span className="admin-bottom-tab-label">{t(tab.labelKey)}</span>
+              <span className="admin-bottom-tab-label">{tab.label || t(tab.labelKey || "")}</span>
             </button>
           );
         })}

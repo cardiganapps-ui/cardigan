@@ -7,10 +7,13 @@ import {
 import { useT } from "../../i18n/index";
 import { useCardiganMain } from "../../context/CardiganContext";
 import { Avatar } from "../../components/Avatar";
-import { TierBadge } from "./parts/TierBadge";
+import { AccountBadge, STATUS_LABEL } from "./parts/AccountBadge";
+import { MONETIZATION_ENABLED } from "../../config/monetization";
+import { relativeDays } from "../../utils/adminActivity";
+import type { UserStatus } from "../../utils/adminActivity";
 import { downloadCsv } from "./parts/csv";
 import {
-  IconDownload, IconArrowLeft, IconShield, IconCheck, IconUserPlus,
+  IconDownload, IconArrowLeft, IconShield, IconCheck, IconUserPlus, IconMail,
 } from "../../components/Icons";
 import { useAdminQuery, invalidateAdminCache } from "./useAdminQuery";
 import { AdminPage } from "./parts/AdminPage";
@@ -18,6 +21,7 @@ import { AdminFilterBar } from "./parts/AdminFilterBar";
 import { AdminListHeader } from "./parts/AdminListHeader";
 import { AdminTable } from "./parts/AdminTable";
 import { AdminBadge } from "./parts/AdminBadge";
+import { copyEmails } from "./parts/copyEmails";
 import { AdminEmpty } from "./parts/AdminEmpty";
 import { AdminBulkBar } from "./parts/AdminBulkBar";
 import { AdminSavedViews } from "./parts/AdminSavedViews";
@@ -63,20 +67,23 @@ function fmtDate(iso: string | null | undefined) {
    List is now an AdminTable with sortable columns + mobile stacked
    cards. Filter pills + search go through AdminFilterBar; sort lives
    in AdminListHeader. */
-export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, currentAdminId }: {
+export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, onMessage, currentAdminId, initialFilter = "all" }: {
   selectedId?: string | null;
   onSelect?: (uid: string) => void;
   onClearSelection?: () => void;
   onViewAs?: (uid: string) => void;
+  onMessage?: (uid: string) => void;
   currentAdminId?: string | null;
+  /** Filter to open with, e.g. when arriving from a Resumen tile. */
+  initialFilter?: string;
 }) {
   const { t } = useT();
   const { showToast } = useCardiganMain();
   const [search, setSearch] = useState("");
-  const [tier, setTier] = useState("all");
+  const [tier, setTier] = useState(initialFilter);
   const [bulkSelected, setBulkSelected] = useState<Set<string>>(() => new Set());
   const [bulkPending, setBulkPending] = useState<string | null>(null); // "block" | "unblock" | "comp" | "uncomp" | "csv" | null
-  const { sort: sortKey, setSort: setSortKey } = useAdminSort("users", { key: "name", dir: "asc" });
+  const { sort: sortKey, setSort: setSortKey } = useAdminSort("users", { key: "activity", dir: "desc" });
 
   const { data: accounts = [], loading, error, refetch } = useAdminQuery("users:all", fetchAllAccounts);
 
@@ -174,16 +181,22 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
 
   const tierFilters = useMemo(() => [
     { k: "all",       l: t("admin.users.filter.all") },
+    ...(Object.keys(STATUS_LABEL) as UserStatus[]).map((k) => ({ k: k as string, l: STATUS_LABEL[k] })),
+    // Plan filters only mean something while a paid plan exists.
+    ...(MONETIZATION_ENABLED ? [
+      { k: "pro",       l: t("admin.users.filter.pro") },
+      { k: "trial",     l: t("admin.users.filter.trial") },
+      { k: "comp",      l: t("admin.users.filter.comp") },
+      { k: "expired",   l: t("admin.users.filter.expired") },
+    ] : []),
     { k: "therapist", l: t("admin.users.filter.therapist") },
     { k: "patient",   l: t("admin.users.filter.patient") },
-    { k: "pro",       l: t("admin.users.filter.pro") },
-    { k: "trial",     l: t("admin.users.filter.trial") },
-    { k: "comp",      l: t("admin.users.filter.comp") },
-    { k: "expired",   l: t("admin.users.filter.expired") },
     { k: "blocked",   l: t("admin.users.filter.blocked") },
   ], [t]);
 
   const sortOptions = useMemo(() => [
+    { value: "activity:desc",  label: "Actividad más reciente" },
+    { value: "activity:asc",   label: "Más tiempo sin actividad" },
     { value: "name:asc",       label: t("admin.users.sortName") },
     { value: "signup:desc",    label: t("admin.users.sortSignupDesc") },
     { value: "signup:asc",     label: t("admin.users.sortSignupAsc") },
@@ -198,6 +211,7 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
       else if (tier === "therapist" || tier === "patient") {
         if (a.accountType !== tier) return false;
       }
+      else if (tier in STATUS_LABEL) { if (a.status !== tier) return false; }
       else if (tier !== "all" && a.tier !== tier) return false;
       if (q) {
         const hay = `${a.fullName || ""} ${a.email || ""}`.toLowerCase();
@@ -206,7 +220,9 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
       return true;
     });
     const dir = sortKey?.dir === "desc" ? -1 : 1;
-    if (sortKey?.key === "signup") {
+    if (sortKey?.key === "activity") {
+      rows = rows.slice().sort((a: Row, b: Row) => ((a.lastActiveAt || "").localeCompare(b.lastActiveAt || "") * dir) || compareNames(a, b));
+    } else if (sortKey?.key === "signup") {
       rows = rows.slice().sort((a: Row, b: Row) => ((a.firstSeen || "")).localeCompare(b.firstSeen || "") * dir);
     } else if (sortKey?.key === "patients") {
       rows = rows.slice().sort((a: Row, b: Row) => ((a.patientCount || 0) - (b.patientCount || 0)) * dir);
@@ -217,7 +233,7 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
     return rows;
   }, [accounts, search, tier, sortKey]);
 
-  const sortDropdownValue = sortKey ? `${sortKey.key}:${sortKey.dir}` : "name:asc";
+  const sortDropdownValue = sortKey ? `${sortKey.key}:${sortKey.dir}` : "activity:desc";
   const handleSortChange = (v: string) => {
     const [key, dir] = v.split(":");
     setSortKey({ key, dir });
@@ -254,11 +270,17 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
   }, [bulkPending, bulkSelected.size, selectedAccounts, showToast, refetch]);
 
   const bulkActions = useMemo(() => [
-    {
+    ...(MONETIZATION_ENABLED ? [{
       key: "comp",
       label: "Otorgar comp",
       Icon: IconUserPlus,
       onClick: () => runBulk("comp", (a: Row) => adminGrantComp(a.userId, true)),
+    }] : []),
+    {
+      key: "emails",
+      label: "Copiar correos",
+      Icon: IconMail,
+      onClick: () => copyEmails(selectedAccounts, showToast),
     },
     {
       key: "block",
@@ -281,14 +303,15 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
         downloadCsv("cardigan-users-selected-{date}.csv", selectedAccounts, [
           { label: t("admin.userDetail.labelName"), get: (a: Row) => a.fullName || "" },
           { label: t("admin.userDetail.labelEmail"), get: (a: Row) => a.email || "" },
-          { label: "Tier", get: (a: Row) => a.tier || "" },
+          { label: "Estado", get: (a: Row) => STATUS_LABEL[a.status as UserStatus] || "" },
+          { label: "Última actividad", get: (a: Row) => a.lastActiveAt || "" },
           { label: t("admin.users.colPatients"), get: (a: Row) => a.patientCount },
           { label: t("admin.users.colSignup"), get: (a: Row) => a.firstSeen || "" },
           { label: "User ID", get: (a: Row) => a.userId },
         ]);
       },
     },
-  ], [runBulk, selectedAccounts, t]);
+  ], [runBulk, selectedAccounts, showToast, t]);
 
   const selectionDisabled = useCallback((row: Row) => row.userId === currentAdminId, [currentAdminId]);
 
@@ -298,7 +321,8 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
       { label: t("admin.userDetail.labelEmail"), get: (a: Row) => a.email || "" },
       { label: "Tipo", get: (a: Row) => a.accountType || "" },
       { label: t("admin.userDetail.labelProfession"), get: (a: Row) => a.profession || "" },
-      { label: "Tier", get: (a: Row) => a.tier || "" },
+      { label: "Estado", get: (a: Row) => STATUS_LABEL[a.status as UserStatus] || "" },
+      { label: "Última actividad", get: (a: Row) => a.lastActiveAt || "" },
       { label: t("admin.users.colPatients"), get: (a: Row) => a.patientCount },
       { label: "Bloqueado", get: (a: Row) => a.blocked ? "sí" : "no" },
       { label: t("admin.users.colSignup"), get: (a: Row) => a.firstSeen || "" },
@@ -327,29 +351,22 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
       ),
     },
     {
-      key: "email",
-      label: t("admin.users.colEmail"),
+      key: "tier",
+      label: "Estado",
+      width: 120,
       render: (a: Row) => (
-        <span style={{
-          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-          display: "inline-block", maxWidth: 240, color: "var(--admin-text-meta)",
-        }}>
-          {a.email || "—"}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <AccountBadge account={a} />
+          {a.blocked && <AdminBadge tone="danger">Bloqueado</AdminBadge>}
         </span>
       ),
     },
     {
-      key: "tier",
-      label: t("admin.users.colTier"),
-      width: 120,
-      render: (a: Row) => (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          {a.accountType === "patient"
-            ? <AdminBadge tone="info">{t("admin.users.tier.patient")}</AdminBadge>
-            : <TierBadge account={a} />}
-          {a.blocked && <AdminBadge tone="danger">Bloqueado</AdminBadge>}
-        </span>
-      ),
+      key: "activity",
+      label: "Actividad",
+      sortable: true,
+      width: 110,
+      render: (a: Row) => <span title={a.lastActiveAt || ""}>{relativeDays(a.lastActiveAt)}</span>,
     },
     {
       key: "patients",
@@ -366,6 +383,18 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
       width: 110,
       render: (a: Row) => fmtDate(a.firstSeen),
     },
+    {
+      key: "email",
+      label: t("admin.users.colEmail"),
+      render: (a: Row) => (
+        <span style={{
+          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          display: "inline-block", maxWidth: 240, color: "var(--admin-text-meta)",
+        }}>
+          {a.email || "—"}
+        </span>
+      ),
+    },
   ];
 
   const mobileLayout = (a: Row) => ({
@@ -374,13 +403,12 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
     meta: [
       a.profession ? <span key="p">{t(`onboarding.professions.${a.profession}.label`)}</span> : null,
       a.accountType !== "patient" ? <span key="c">{a.patientCount ?? 0} {(a.patientCount === 1) ? "paciente" : "pacientes"}</span> : null,
+      a.lastActiveAt ? <span key="l">activo {relativeDays(a.lastActiveAt)}</span> : null,
       <span key="d">alta {fmtDate(a.firstSeen)}</span>,
     ].filter(Boolean),
     badges: (
       <>
-        {a.accountType === "patient"
-          ? <AdminBadge tone="info">{t("admin.users.tier.patient")}</AdminBadge>
-          : <TierBadge account={a} />}
+        <AccountBadge account={a} />
         {a.blocked && <AdminBadge tone="danger">Bloqueado</AdminBadge>}
       </>
     ),
@@ -388,7 +416,7 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
 
   const handleSortByColumn = (next: Row) => {
     if (!next) {
-      setSortKey({ key: "name", dir: "asc" });
+      setSortKey({ key: "activity", dir: "desc" });
       return;
     }
     setSortKey(next);
@@ -438,7 +466,7 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
             facets={[
               {
                 key: "tier",
-                label: "Tier",
+                label: "Estado",
                 options: tierFilters.map((tf) => ({
                   key: tf.k,
                   label: tf.l,
@@ -528,8 +556,11 @@ export function AdminUsers({ selectedId, onSelect, onClearSelection, onViewAs, c
                 <IconArrowLeft size={14} /> {t("admin.ui.back")}
               </button>
               <AdminUserDetail
+                key={selectedId}
                 uid={selectedId}
+                listAccount={accounts.find((a: Row) => a.userId === selectedId)}
                 onViewAs={onViewAs}
+                onMessage={onMessage}
                 onBack={() => onClearSelection?.()}
                 currentAdminId={currentAdminId}
                 embedded

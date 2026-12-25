@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { IconTrash, IconChevron, IconKey } from "../../../components/Icons";
+import { MONETIZATION_ENABLED } from "../../../config/monetization";
 import { useT } from "../../../i18n/index";
 import { haptic } from "../../../utils/haptics";
 import { PROFESSIONS } from "../../../data/constants";
@@ -31,11 +32,12 @@ import { AdminUndoToast } from "./AdminUndoToast";
 type Row = any;
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `compact` kept in the signature as documented API surface
-export function UserActionsMenu({ account, currentAdminId, onViewAs, onAction, compact = false }: {
+export function UserActionsMenu({ account, currentAdminId, onViewAs, onMessage, onAction, compact = false }: {
   account: Row;
   currentAdminId?: string | null;
   onViewAs?: (uid: string) => void;
   onAction?: (result?: Row) => void;
+  onMessage?: (uid: string) => void;
   compact?: boolean;
 }) {
   const { t } = useT();
@@ -276,6 +278,13 @@ export function UserActionsMenu({ account, currentAdminId, onViewAs, onAction, c
           onClick={() => onViewAs?.(account.userId)}>
           {t("admin.view")}
         </button>
+        {onMessage && (
+          <button type="button" className="btn btn-secondary"
+            style={{ width: "auto", height: 36, padding: "0 14px", fontSize: "var(--text-sm)", boxShadow: "none" }}
+            onClick={() => onMessage(account.userId)}>
+            Mensaje
+          </button>
+        )}
         <button type="button"
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((v) => !v)}
@@ -338,8 +347,8 @@ export function UserActionsMenu({ account, currentAdminId, onViewAs, onAction, c
           )}
           {professionErr && <div className="form-error" style={{ marginTop: 0 }}>{professionErr}</div>}
 
-          {/* Comp row — fire-and-undo */}
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(120px, 140px) 1fr", gap: 12, alignItems: "center" }}>
+          {/* Comp row — fire-and-undo. Hidden while everyone is free. */}
+          {MONETIZATION_ENABLED && <div style={{ display: "grid", gridTemplateColumns: "minmax(120px, 140px) 1fr", gap: 12, alignItems: "center" }}>
             <span style={{ fontSize: 12, color: "var(--admin-text-faint)", fontWeight: 700 }}>
               {t("admin.compAccessLabel")}
             </span>
@@ -356,7 +365,7 @@ export function UserActionsMenu({ account, currentAdminId, onViewAs, onAction, c
               onClick={toggleComp}>
               {compBusy ? "…" : account.compGranted ? t("admin.compRevoke") : t("admin.compGrant")}
             </button>
-          </div>
+          </div>}
           {compErr && <div className="form-error" style={{ marginTop: 0 }}>{compErr}</div>}
 
           {/* Destructive actions row. Block now uses fire-and-undo (no
