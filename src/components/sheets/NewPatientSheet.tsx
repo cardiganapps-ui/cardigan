@@ -4,7 +4,7 @@ import { todayISO, displayDayName } from "../../utils/dates";
 import { formatPhoneMX, phoneDigits } from "../../utils/contact";
 import { capitalizeName } from "../../utils/names";
 import { Toggle } from "../Toggle";
-import { IconX } from "../Icons";
+import { IconChevronRight, IconX } from "../Icons";
 import { MoneyInput } from "../MoneyInput";
 import { SegmentedControl } from "../SegmentedControl";
 import { useEscape } from "../../hooks/useEscape";
@@ -36,7 +36,7 @@ export function NewPatientSheet({ onClose, onSubmit, onPotentialSubmit, mutating
   initialMode?: string;
 }) {
   const { t } = useT();
-  const { profession } = useCardiganMain();
+  const { profession, openGuidedSheet } = useCardiganMain();
   const modalities = getModalitiesForProfession(profession);
   // Animated close — same pattern as SessionSheet. useSheetDrag
   // stays on raw onClose because it owns its own slide-down anim.
@@ -437,6 +437,11 @@ export function NewPatientSheet({ onClose, onSubmit, onPotentialSubmit, mutating
             <div style={{ fontSize:11, color:"var(--charcoal-xl)", marginTop:6, lineHeight:1.5 }}>
               {isPotentialMode ? t("patients.recordTypePotentialHint") : t("patients.recordTypePatientHint")}
             </div>
+            {!isPotentialMode && step === 1 && !name && (
+              <button type="button" className="qs-link" onClick={() => { onClose(); openGuidedSheet?.({ kind: "quickStart" }); }}>
+                {t("quickStart.fromSheet")} <IconChevronRight size={14} />
+              </button>
+            )}
           </div>
 
           {/* Animated-height container — see handleRecordTypeChange

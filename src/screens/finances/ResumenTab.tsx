@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { getClientColor } from "../../data/seedData";
-import { IconTrendingUp, IconTrendingDown, IconDownload } from "../../components/Icons";
+import { IconChevronRight, IconSparkle, IconTrendingUp, IconTrendingDown, IconDownload } from "../../components/Icons";
 import { moneyRowISO, parseRowDate, SHORT_MONTHS } from "../../utils/dates";
 import { sessionCountsTowardBalance } from "../../utils/accounting";
 import { formatMXN } from "../../utils/format";
@@ -23,7 +23,9 @@ import { toIsoLocal } from "./financesShared";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed payment/expense/patient/session rows
 type Row = any;
 
-export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
+export function ResumenTab({ payments, expenses, patients, upcomingSessions, onRecap }: {
+  /** Opens the look back at a month (0–11). */
+  onRecap?: (year: number, month: number) => void;
   payments: Row[];
   expenses: Row[];
   patients: Row[];
@@ -161,6 +163,14 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
           ]}
         />
       </div>
+
+      {onRecap && <button type="button" className="recap-link" onClick={() => {
+        const n = new Date();
+        const d = new Date(n.getFullYear(), n.getMonth() - (period === "lastMonth" ? 1 : 0), 1);
+        onRecap(d.getFullYear(), d.getMonth());
+      }}>
+        <IconSparkle size={16} /> <span>{t("recap.link")}</span> <IconChevronRight size={16} />
+      </button>}
 
       {/* KPI band — three tiles. Profit color mirrors the sign:
           positive profit is teal-dark (the "Cardigan good news" hue),

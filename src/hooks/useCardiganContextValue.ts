@@ -1,3 +1,4 @@
+import type { GuidedSheet } from "./useActionSheets";
 import { useMemo, useRef, useEffect } from "react";
 import { isEpisodic } from "../data/constants";
 import { rowISO, todayISO as todayISOFn } from "../utils/dates";
@@ -77,6 +78,7 @@ export interface CardiganContextValueDeps {
   pendingExpedienteRef: { current: Row };
   pendingNoteOpenRef: { current: Row };
   openQuickSchedule: (patient: Row) => void;
+  openGuidedSheet: (sheet: GuidedSheet) => void;
   updateSessionStatus: Row;
   patients: PatientRow[];
   upcomingSessions: SessionRow[];
@@ -94,7 +96,7 @@ export function useCardiganContextValue(deps: CardiganContextValueDeps) {
     screen, drawerOpen, setDrawerOpen, tutorial, theme, notifications, showSuccess, showToast,
     pendingFabAction, setPendingFabAction, setActivationShareOpen,
     pendingAgendaViewRef, pendingExpedienteRef, pendingNoteOpenRef,
-    openQuickSchedule, updateSessionStatus, patients, upcomingSessions, t,
+    openQuickSchedule, openGuidedSheet, updateSessionStatus, patients, upcomingSessions, t,
   } = deps;
 
   // Latest-screen ref so openExpediente can record the origin screen
@@ -155,6 +157,7 @@ export function useCardiganContextValue(deps: CardiganContextValueDeps) {
     online,
     showSuccess, showToast,
     openQuickSchedule,
+    openGuidedSheet,
     onCancelSession: async (s: Row, charge: Row, reason: Row) => !readOnly && await updateSessionStatus(s.id, "cancelled", charge, reason),
     /* onMarkCompleted intercepts the standard updateSessionStatus
        call to layer in the "schedule next?" affordance for episodic
@@ -253,7 +256,7 @@ export function useCardiganContextValue(deps: CardiganContextValueDeps) {
       pendingExpedienteRef.current = null;
       return v;
     },
-  }), [admin, data, noteCrypto, profession, accentTheme, fontScale, userProfile.setProfessionLocal, user, userName, userInitial, readOnly, viewingAs, subscription, requirePro, updateSessionStatus, patients, upcomingSessions, openQuickSchedule, t, openRecordPaymentModal, openEditPaymentModal, openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet, showSuccess, showToast, online, withUndoableDelete, groupsEnabled, setGroupsEnabled, navigate, setScreen, setDrawerOpen, pushLayer, popLayer, removeLayer, setHideFab, setHideBottomTabs, setPendingFabAction, setActivationShareOpen, pendingAgendaViewRef, pendingExpedienteRef, pendingNoteOpenRef]);
+  }), [admin, data, noteCrypto, profession, accentTheme, fontScale, userProfile.setProfessionLocal, user, userName, userInitial, readOnly, viewingAs, subscription, requirePro, updateSessionStatus, patients, upcomingSessions, openQuickSchedule, openGuidedSheet, t, openRecordPaymentModal, openEditPaymentModal, openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet, showSuccess, showToast, online, withUndoableDelete, groupsEnabled, setGroupsEnabled, navigate, setScreen, setDrawerOpen, pushLayer, popLayer, removeLayer, setHideFab, setHideBottomTabs, setPendingFabAction, setActivationShareOpen, pendingAgendaViewRef, pendingExpedienteRef, pendingNoteOpenRef]);
 
   // ── UI slice ──
   // ONLY the fast-changing navigation / UI STATE — the nav ACTIONS moved to

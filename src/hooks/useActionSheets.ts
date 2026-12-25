@@ -20,6 +20,14 @@ import { useState, useCallback } from "react";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 
+/** The guided sheets, one at a time: adding a list of patients, closing a
+    day, asking for a payment, looking back at a month. */
+export type GuidedSheet =
+  | { kind: "quickStart" }
+  | { kind: "closeDay"; day: Row; onClosed: () => void }
+  | { kind: "collect"; patient: Row }
+  | { kind: "recap"; year: number; month: number };
+
 export interface PaymentDraft { patientName: string; amount: string }
 
 export function useActionSheets(readOnly: boolean) {
@@ -78,7 +86,15 @@ export function useActionSheets(readOnly: boolean) {
     setQuickScheduleFor(patient);
   }, []);
 
+  // Looking back only reads, so it stays open to read-only viewers.
+  const [guidedSheet, setGuidedSheet] = useState<GuidedSheet | null>(null);
+  const openGuidedSheet = useCallback((sheet: GuidedSheet) => {
+    if (readOnly && sheet.kind !== "recap") return;
+    setGuidedSheet(sheet);
+  }, [readOnly]);
+
   return {
+    guidedSheet, setGuidedSheet, openGuidedSheet,
     paymentModalOpen, setPaymentModalOpen,
     paymentDraft, setPaymentDraft,
     editingPayment, setEditingPayment,

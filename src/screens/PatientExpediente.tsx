@@ -63,7 +63,7 @@ export function PatientExpediente({
 }: PatientExpedienteProps) {
   const inline = layout === "inline";
   const { t } = useT();
-  const { onCancelSession, onMarkCompleted, deleteSession, rescheduleSession, updateSessionModality, updateSessionRate, updateCancelReason, deletePayment, readOnly, showToast, profession, groupMembers, groupsEnabled } = useCardiganMain();
+  const { openGuidedSheet, onCancelSession, onMarkCompleted, deleteSession, rescheduleSession, updateSessionModality, updateSessionRate, updateCancelReason, deletePayment, readOnly, showToast, profession, groupMembers, groupsEnabled } = useCardiganMain();
   // The Grupos tab only appears when this patient actually belongs to a group
   // (keeps the tab bar lean for individual-only patients).
   const patientGroupCount = useMemo(
@@ -804,6 +804,7 @@ export function PatientExpediente({
           <FinanzasTab
             patient={patient} pPayments={pPayments}
             onRecordPayment={onRecordPayment} deletePayment={deletePayment}
+            onCollect={readOnly ? undefined : (p: Row) => openGuidedSheet({ kind: "collect", patient: p })}
             mutating={mutating}
           />
         )}
