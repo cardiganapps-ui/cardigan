@@ -689,8 +689,8 @@ export function PatientExpediente({
               </span>
             )}
             <div style={{ flex:1 }} />
-            <button onClick={() => onEdit(patient)}
-              style={{ padding:"6px 14px", fontSize:"var(--text-sm)", fontWeight:600, borderRadius:"var(--radius-pill)", border:"1.5px solid var(--border)", background:"transparent", color:"var(--charcoal-md)", cursor:"pointer", fontFamily:"var(--font)", flexShrink:0 }}>
+            <button type="button" className="btn-tap" onClick={() => onEdit(patient)}
+              style={{ minHeight:36, padding:"0 16px", fontSize:"var(--text-sm)", fontWeight:600, borderRadius:"var(--radius-pill)", border:"1.5px solid var(--border)", background:"transparent", color:"var(--charcoal-md)", cursor:"pointer", fontFamily:"var(--font)", flexShrink:0 }}>
               {t("edit")}
             </button>
             <HelpTip tipsKey="help.expediente" />

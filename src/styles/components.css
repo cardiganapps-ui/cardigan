@@ -976,6 +976,10 @@ button.kpi-card:active {
   -webkit-tap-highlight-color: transparent; transition: background var(--dur-slow);
 }
 .row-item:last-child { border-bottom: none; }
+/* Swipeable rows sit in a wrapper, where each one is the last child and
+   would lose its divider. Only the real last row of the card goes without. */
+.card > :not(:last-child) .row-item,
+.card > :not(:last-child) .bal-row { border-bottom: 1px solid var(--border-lt); }
 .row-item:active { background: var(--teal-mist); }
 @media (hover: hover) {
   .row-item:hover { background: var(--teal-mist); }
@@ -994,7 +998,7 @@ button.kpi-card:active {
 .row-right { text-align: right; flex-shrink: 0; }
 .row-amount { font-family: var(--font-d); font-size: 15px; font-weight: 700; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
 .row-date { font-size: 11px; color: var(--charcoal-xl); }
-.row-chevron { color: var(--border); font-size: 14px; flex-shrink: 0; margin-left: 4px; }
+.row-chevron { color: var(--charcoal-xl); opacity: 0.6; display: inline-flex; flex-shrink: 0; margin: 0 -4px 0 -2px; }
 .amount-owe   { color: var(--red); }
 .amount-paid  { color: var(--green); }
 .amount-clear { color: var(--charcoal-xl); }

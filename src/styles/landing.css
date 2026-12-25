@@ -92,6 +92,11 @@
   position: relative;
 }
 
+/* iPhone SE width: the logo alone leaves room for both buttons. */
+@media (max-width: 359px) {
+  .lp-nav-brand > span { display: none; }
+}
+
 /* ── HERO ── */
 .lp-hero { padding: 56px 0 88px; overflow: hidden; }
 .lp-glow {
