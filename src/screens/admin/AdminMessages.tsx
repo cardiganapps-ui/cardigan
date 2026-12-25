@@ -10,6 +10,7 @@ import type { UserStatus } from "../../utils/adminActivity";
 import { useCardiganMain } from "../../context/CardiganContext";
 import { useAdminQuery, invalidateAdminCache } from "./useAdminQuery";
 import { IconBell } from "../../components/Icons";
+import { NavidadSection } from "./parts/NavidadSection";
 
 type Mode = "user" | "group" | "broadcast";
 
@@ -104,8 +105,9 @@ export function AdminMessages({ initialUserId = null }: { initialUserId?: string
         : `Enviar a ${recipients} usuarios`;
 
   return (
-    <AdminPage title="Mensajes" subtitle="Aparecen en la campana de notificaciones dentro de Cardigan.">
-      <AdminPage.Section title="Redactar" padded>
+    <AdminPage title="Mensajes" subtitle="El correo de Navidad, y avisos para la campana de notificaciones de Cardigan.">
+      <NavidadSection />
+      <AdminPage.Section title="Aviso dentro de la app" padded>
         <form onSubmit={onSubmit} style={{ maxWidth: 560 }}>
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
             {MODES.map((m) => (

@@ -42,11 +42,13 @@
 import { isLifecycleKindAllowed } from "./_cohorts.js";
 import { MONETIZATION_ENABLED } from "../src/config/monetization.js";
 import { sendTransactionalEmail } from "./_email.js";
+import { hasOptedOut } from "./_optout.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 
 const APP_URL = "https://cardigan.mx";
+const BILLING_KINDS = new Set(["payment_failed", "pro_welcome", "pro_cancelled"]);
 
 /* Compose the {subject, html, text} for a given kind. The user
    object is the auth.users row + a few derived fields the caller
@@ -193,6 +195,11 @@ export async function sendLifecycleEmail(svc: Row, { userId, email, firstName, k
   // the slot is claimed so nothing is recorded as sent.
   if (!isLifecycleKindAllowed(kind, MONETIZATION_ENABLED)) {
     return { ok: true, sent: false, reason: "monetization_off" };
+  }
+  // Billing notices still go out; everything else respects the
+  // unsubscribe link.
+  if (!BILLING_KINDS.has(kind) && await hasOptedOut(svc, userId)) {
+    return { ok: true, sent: false, reason: "opted_out" };
   }
   const composed = compose(kind, { firstName, invoiceUrl, endDateStr });
   if (!composed) return { ok: false, error: `unknown kind: ${kind}` };

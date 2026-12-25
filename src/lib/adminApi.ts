@@ -292,6 +292,27 @@ export async function adminNotify({ title, body, url, userId, userIds, broadcast
   return res.json();
 }
 
+/* Christmas 2026 email: recipients, previews, a test and the send. */
+export interface NavidadRecipient {
+  userId: string;
+  name: string;
+  segment: "active" | "paused" | "fresh";
+  status: "pending" | "sent" | "excluded";
+  reason: string | null;
+}
+export async function fetchNavidad(): Promise<NavidadRecipient[]> {
+  return (await adminGet("/api/admin-navidad")).recipients || [];
+}
+export async function fetchNavidadPreview(userId: string): Promise<{ subject: string; html: string }> {
+  return adminGet(`/api/admin-navidad?preview=${encodeURIComponent(userId)}&assets=${encodeURIComponent(window.location.origin)}`);
+}
+export async function postNavidad(body: { action: "test" | "send"; userId?: string }): Promise<Row> {
+  const res = await fetch("/api/admin-navidad", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "No se pudo enviar");
+  return j;
+}
+
 export async function adminDeleteUser(userId: string) {
   const headers = await authHeaders();
   const res = await fetch("/api/admin-delete-user", {

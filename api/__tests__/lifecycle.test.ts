@@ -16,12 +16,14 @@ const sendTransactionalEmail = sendTransactionalEmailRaw as Row;
 /* Build a stub Supabase client that records inserts/deletes/updates
    in-memory so we can assert the dedupe-then-send order. The real
    supabase-js client is rich; we only need a tiny subset here. */
-function makeStub({ insertResult = { error: null } }: Row = {}) {
+function makeStub({ insertResult = { error: null }, optedOut = false }: Row = {}) {
   const calls: Row = { insert: [], update: [], delete: [] };
   let lastFilters: Row = null;
   return {
     calls,
     from: () => ({
+      // The unsubscribe lookup.
+      select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: optedOut ? { user_id: "u1" } : null, error: null }) }) }) }),
       insert: (row: Row) => {
         calls.insert.push(row);
         return { error: insertResult.error };
@@ -80,6 +82,13 @@ describe("sendLifecycleEmail", () => {
     expect(svc.calls.insert).toHaveLength(1);
     expect(svc.calls.insert[0]).toMatchObject({ user_id: "u1", kind: "trial_day_3" });
     expect(sendTransactionalEmail).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't write to someone who unsubscribed", async () => {
+    const svc = makeStub({ optedOut: true });
+    const args = { userId: "u1", email: "a@b.c", firstName: "Ana" };
+    expect(await sendLifecycleEmail(svc, { ...args, kind: "trial_day_3" })).toMatchObject({ sent: false, reason: "opted_out" });
+    expect(svc.calls.insert).toHaveLength(0);
   });
 
   it("treats unique-violation (23505) on the dedupe insert as a no-op", async () => {

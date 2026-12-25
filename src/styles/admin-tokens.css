@@ -1696,3 +1696,14 @@ html[data-theme="dark"] .admin-shell {
 .admin-activity-row--wrap { padding-inline: 0; align-items: flex-start; }
 .admin-activity-row--wrap .admin-activity-row-body { white-space: normal; overflow: visible; padding-top: 3px; }
 .admin-activity-row--wrap .admin-activity-row-time { padding-top: 4px; }
+
+/* ── Mensajes: email campaign with a live phone-width preview ── */
+.admin-campaign { display: grid; gap: 24px; }
+.admin-campaign-side { min-width: 0; }
+.admin-campaign-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.admin-campaign .admin-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-campaign details ul { margin: 8px 0 0; padding-left: 18px; }
+.admin-campaign summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.admin-campaign-preview { height: min(720px, 80vh); border: 1px solid var(--admin-border); border-radius: var(--radius-lg); overflow: hidden; }
+.admin-campaign-preview iframe { display: block; width: 100%; height: 100%; border: 0; background: #E4ECEE; }
+@media (min-width: 900px) { .admin-campaign { grid-template-columns: minmax(280px, 1fr) 390px; } }
