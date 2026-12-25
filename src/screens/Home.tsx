@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useMemo } from "react";
 import { getClientColor, TODAY, DAY_ORDER } from "../data/seedData";
 import { IconClipboard, IconX, IconPlus, IconSun } from "../components/Icons";
-import { formatShortDate, displayShortDate, displayDayName, SHORT_MONTHS } from "../utils/dates";
+import { formatShortDate, displayShortDate, displayDayName, moneyRowISO, toISODate } from "../utils/dates";
 import { isTutorSession, isInterviewSession, tutorDisplayInitials, statusClass, statusLabel, railClass } from "../utils/sessions";
 import { ActivationChecklist } from "../components/ActivationChecklist";
 import { SheetOverlay } from "../components/SheetOverlay";
@@ -190,15 +190,11 @@ export function Home({ setScreen, userName }: HomeProps) {
     setTimeout(() => setCarouselSettling(false), 540);
   }, [carouselPage]);
 
-  const currentMonthPayments = payments.filter((p: Row) => {
-    if (p.created_at) {
-      const d = new Date(p.created_at);
-      return d.getFullYear() === TODAY.getFullYear() && d.getMonth() === TODAY.getMonth();
-    }
-    const parts = p.date.split(" ");
-    return parts[1] === SHORT_MONTHS[TODAY.getMonth()];
-  });
-  const cobradoMes = currentMonthPayments.reduce((s: number, p: Row) => s+p.amount, 0);
+  // By payment date, so it always matches "Ingresos" in Finanzas.
+  const cobradoMes = useMemo(() => {
+    const month = toISODate(TODAY).slice(0, 7);
+    return payments.reduce((s: number, p: Row) => moneyRowISO(p).startsWith(month) ? s + p.amount : s, 0);
+  }, [payments]);
 
   const [selected, setSelected] = useState<Row | null>(null);
   const [selectedSession, setSelectedSession] = useState<Row | null>(null);
@@ -646,17 +642,15 @@ export function Home({ setScreen, userName }: HomeProps) {
         </div>
       </div>
 
-      {/* Tutor reminders — only shown when at least one minor has tutor_frequency set */}
-      {patients.some((p: Row) => p.tutor_frequency) && (
+      {/* Tutor reminders — only when there is something to act on */}
+      {tutorReminders.length > 0 && (
       <div className="section">
         <div className="section-header">
           <span className="section-title">{t("home.tutorReminders")}</span>
           {tutorReminders.length > 3 && <button className="see-all" onClick={() => setScreen("patients")}>{t("home.seeAll")}</button>}
         </div>
         <div className="card">
-          {tutorReminders.length === 0
-            ? emptyHint(t("home.tutorRemindersEmpty"))
-            : tutorReminders.slice(0, 3).map((r: Row) => {
+          {tutorReminders.slice(0, 3).map((r: Row) => {
               const overdue = r.daysUntilDue < 0;
               const dueSoon = r.daysUntilDue >= 0 && r.daysUntilDue <= 7;
               const hasScheduled = !!r.nextTutorSession;
@@ -701,8 +695,7 @@ export function Home({ setScreen, userName }: HomeProps) {
                   </div>
                 </div>
               );
-            })
-          }
+            })}
         </div>
       </div>
       )}
@@ -710,20 +703,20 @@ export function Home({ setScreen, userName }: HomeProps) {
       <div className="section">
         <div className="section-header">
           <span className="section-title">{t("home.recentNotes")}</span>
-          <button className="see-all" onClick={() => setScreen("archivo")}>{t("home.seeAll")}</button>
+          <button className="see-all" onClick={() => setScreen("archivo")}>{t("home.seeAllNotes")}</button>
         </div>
         <div className="card">
           {(notes || []).length === 0
             ? emptyHint(t("home.emptyNotes"))
             : (notes || []).slice(0,3).map((n: Row) => {
               const pat = n.patient_id ? patients.find((p: Row) => p.id === n.patient_id) : null;
-              const preview = n.content?.replace(/[*~#[\]]/g, "").replace(/\n/g, " ").slice(0, 60) || "";
+              const preview = n.content?.replace(/[*~#[\]]/g, "").replace(/\n/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) || "";
               return (
                 <div className="row-item" key={n.id} {...clickableProps(() => setEditingNote(n))}>
                   <div className="row-icon" style={{ background:"var(--teal-pale)", color:"var(--teal-dark)" }}><IconClipboard size={18} /></div>
                   <div className="row-content">
                     <div className="row-title">{n.title || t("notes.noTitle")}</div>
-                    <div className="row-sub">{pat ? pat.name : t("notes.generalNote")}{preview ? ` · ${preview}` : ""}</div>
+                    <div className="row-sub row-sub--clip">{pat ? pat.name : t("notes.generalNote")}{preview ? ` · ${preview}` : ""}</div>
                   </div>
                 </div>
               );

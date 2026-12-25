@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { shortDateToISO, todayISO, displayShortDate } from "../../utils/dates";
+import { moneyRowISO, todayISO, displayShortDate } from "../../utils/dates";
 import { exportPayments } from "../../utils/export";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { SwipeableRow } from "../../components/SwipeableRow";
@@ -33,10 +33,10 @@ export function FinanzasTab({ patient, pPayments, onRecordPayment, deletePayment
     const payToday = todayISO();
     let filtered = [...pPayments];
     if (payDateFrom) filtered = filtered.filter((p: Row) => {
-      const iso = shortDateToISO(p.date);
+      const iso = moneyRowISO(p);
       return iso >= payDateFrom && iso <= payToday;
     });
-    filtered.sort((a: Row, b: Row) => shortDateToISO(b.date).localeCompare(shortDateToISO(a.date)));
+    filtered.sort((a: Row, b: Row) => moneyRowISO(b).localeCompare(moneyRowISO(a)));
     const total = filtered.reduce((s: number, p: Row) => s + p.amount, 0);
     return { payFiltered: filtered, payTotal: total };
   }, [pPayments, payPeriod]);

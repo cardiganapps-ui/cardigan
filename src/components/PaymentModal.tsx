@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { todayISO, isoToShortDate, shortDateToISO } from "../utils/dates";
+import { todayISO, isoToShortDate, moneyRowISO } from "../utils/dates";
 import { PAYMENT_METHOD } from "../data/constants";
 import { IconX } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
@@ -62,7 +62,7 @@ export function PaymentModal({ open, onClose, initialPatientName, initialAmount,
           setMethod(PAYMENT_METHOD.OTHER);
           setCustomMethod(editingPayment.method || "");
         }
-        setDate(editingPayment.date ? shortDateToISO(editingPayment.date) : todayISO());
+        setDate(editingPayment.date ? moneyRowISO(editingPayment) : todayISO());
         setPaymentNote(editingPayment.note || "");
       } else {
         setPatientName(initialPatientName || "");

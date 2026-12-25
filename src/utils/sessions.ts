@@ -1,7 +1,7 @@
 /* ── Session display helpers used across Cardigan ── */
 
 import { SESSION_STATUS, SESSION_TYPE, PATIENT_STATUS } from "../data/constants";
-import { shortDateToISO, todayISO, getDateDisplayLang, displayShortDate } from "./dates";
+import { rowISO, todayISO, getDateDisplayLang, displayShortDate } from "./dates";
 
 /** Minimal session shape these helpers read (a subset of a sessions row). */
 export interface SessionLike {
@@ -11,6 +11,7 @@ export interface SessionLike {
   status?: string | null;
   date?: string | null;
   time?: string | null;
+  created_at?: string | null;
 }
 
 /** Minimal patient shape for the tutor-reminder helpers. */
@@ -143,7 +144,7 @@ export function getLastTutorSession(sessions: SessionLike[], patientId: string):
     if (s.patient_id !== patientId) continue;
     if (!isTutorSession(s)) continue;
     if (s.status !== SESSION_STATUS.COMPLETED && s.status !== SESSION_STATUS.CHARGED) continue;
-    const iso = shortDateToISO(s.date);
+    const iso = rowISO(s);
     if (iso > bestISO) { bestISO = iso; best = s; }
   }
   return best;
@@ -158,7 +159,7 @@ export function getNextTutorSession(sessions: SessionLike[], patientId: string):
     if (s.patient_id !== patientId) continue;
     if (!isTutorSession(s)) continue;
     if (s.status !== SESSION_STATUS.SCHEDULED) continue;
-    const iso = shortDateToISO(s.date);
+    const iso = rowISO(s);
     if (iso < today) continue;
     if (!bestISO || iso < bestISO) { bestISO = iso; best = s; }
   }
@@ -191,7 +192,7 @@ export function getTutorReminders(patients: PatientLike[], sessions: SessionLike
       continue;
     }
 
-    const lastISO = shortDateToISO(last.date);
+    const lastISO = rowISO(last);
     const lastMs = new Date(lastISO + "T00:00:00").getTime();
     const daysSince = Math.round((todayMs - lastMs) / DAY_MS);
     const daysUntilDue = (p.tutor_frequency * 7) - daysSince;

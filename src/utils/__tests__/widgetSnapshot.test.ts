@@ -270,7 +270,17 @@ describe("buildWidgetSnapshot — money KPIs (Prime Directive)", () => {
     expect(west.kpis.pendingTotal).toBe(0);
   });
 
-  it("collectedMonth buckets by created_at with short-date fallback for legacy rows", () => {
+  it("collectedMonth goes by the payment's date, not the day it was typed in", () => {
+    const snap = build({
+      payments: [
+        { amount: 500, date: "28-Mar", created_at: new Date(2026, 3, 2, 10, 0).toISOString() }, // March money typed in April → out
+        { amount: 300, date: "2-Abr", created_at: new Date(2026, 3, 3, 10, 0).toISOString() },  // → in
+      ],
+    });
+    expect(snap.kpis.collectedMonth).toBe(300);
+  });
+
+  it("collectedMonth falls back to whichever date a legacy row has", () => {
     const snap = build({
       payments: [
         { amount: 800, created_at: new Date(2026, 3, 3, 10, 0).toISOString() },   // April → in

@@ -44,6 +44,21 @@ function makeDeps(over = {}) {
 }
 
 describe("usePatientEditForm — populate", () => {
+  it("keeps the tutor frequency when something else is edited", async () => {
+    const minor = { ...activePatient, parent: "Mamá", tutor_frequency: 8 };
+    const deps = makeDeps({ selected: minor });
+    const { result } = renderHook(() => usePatientEditForm(deps));
+
+    act(() => result.current.openEditForPatient(minor));
+    expect(result.current.editTutorFrequency).toBe("8");
+    await act(async () => { await result.current.saveEdit(); });
+    expect(deps.updatePatient).toHaveBeenCalledWith("p1", expect.objectContaining({ tutor_frequency: 8 }));
+
+    // …and doesn't carry it over to the next patient opened.
+    act(() => result.current.openEditForPatient(activePatient));
+    expect(result.current.editTutorFrequency).toBe("");
+  });
+
   it("openEditForPatient seeds the form + opens the sheet in edit mode", () => {
     const deps = makeDeps();
     const { result } = renderHook(() => usePatientEditForm(deps));

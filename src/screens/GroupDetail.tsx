@@ -22,7 +22,7 @@ import { getClientColor } from "../data/seedData";
 import { buildGroupRoster, groupOccurrences, groupFinancesRollup, activeMemberCount } from "../utils/groups";
 import { GROUP_STATUS, SESSION_STATUS, MODALITY_I18N_KEY } from "../data/constants";
 import { formatMXN } from "../utils/format";
-import { parseShortDate, displayShortDate, displayDayName } from "../utils/dates";
+import { rowISO, displayShortDate, displayDayName } from "../utils/dates";
 import { haptic } from "../utils/haptics";
 
 /* Group management overlay. Tabbed (Resumen / Integrantes / Sesiones /
@@ -64,7 +64,7 @@ export function GroupDetail({ group, onClose }: { group: Row; onClose: () => voi
   const memberCount = activeMemberCount(g, groupMembers);
 
   const nextOcc = occurrences.filter((o: Row) => o.status === SESSION_STATUS.SCHEDULED)
-    .sort((a: Row, b: Row) => (parseShortDate(a.date)?.getTime() || 0) - (parseShortDate(b.date)?.getTime() || 0))[0];
+    .sort((a: Row, b: Row) => rowISO(a).localeCompare(rowISO(b)))[0];
 
   const tabs = [
     { k: "resumen", l: t("groups.tabResumen") },

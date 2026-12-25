@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getClientColor } from "../data/seedData";
 import { isCancelledStatus, isTutorSession, isInterviewSession, tutorDisplayInitials, statusClass } from "../utils/sessions";
-import { shortDateToISO, isoToShortDate, displayShortDate, displayDayName } from "../utils/dates";
+import { rowISO, isoToShortDate, displayShortDate, displayDayName } from "../utils/dates";
 import { IconX, IconTrash, IconCheck, IconRefresh, IconClipboard } from "./Icons";
 import { Avatar } from "./Avatar";
 import { haptic } from "../utils/haptics";
@@ -65,7 +65,7 @@ export function SessionSheet({ session, patients, notes, onOpenNote, onClose, on
   // Pre-fill the reschedule inputs with the session's current slot when
   // the sheet opens straight into reschedule mode. Otherwise they get
   // set lazily by startReschedule() once the user taps the button.
-  const [newDate, setNewDate] = useState(() => (initialMode === "reschedule" && session) ? shortDateToISO(session.date) : "");
+  const [newDate, setNewDate] = useState(() => (initialMode === "reschedule" && session) ? rowISO(session) : "");
   const [newTime, setNewTime] = useState(() => (initialMode === "reschedule" && session?.time) ? session.time : "");
   const [newDuration, setNewDuration] = useState(() => (initialMode === "reschedule" && session?.duration) ? String(session.duration) : "60");
   const [rescheduleErr, setRescheduleErr] = useState("");
@@ -89,7 +89,7 @@ export function SessionSheet({ session, patients, notes, onOpenNote, onClose, on
   const endTime = `${String(endDate.getHours()).padStart(2, "0")}:${String(endDate.getMinutes()).padStart(2, "0")}`;
 
   const startReschedule = () => {
-    setNewDate(shortDateToISO(session.date));
+    setNewDate(rowISO(session));
     setNewTime(session.time);
     setNewDuration(String(dur));
     setRescheduleErr("");

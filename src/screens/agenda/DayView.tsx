@@ -1,3 +1,4 @@
+import { IconChevronRight } from "../../components/Icons";
 import { useMemo, useCallback } from "react";
 import { TODAY } from "../../data/seedData";
 import { formatShortDate, displayShortDate } from "../../utils/dates";
@@ -72,11 +73,11 @@ export function DayView({ selectedDate, setSelectedDate, onSelectSession, upcomi
   return (
     <>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 16px 10px" }}>
-        <button className="month-nav-btn" onClick={() => setSelectedDate(addDays(selectedDate, -1))}>‹</button>
+        <button type="button" className="month-nav-btn" aria-label={t("previous")} onClick={() => setSelectedDate(addDays(selectedDate, -1))}><IconChevronRight size={18} style={{ transform:"rotate(180deg)" }} /></button>
         <HeaderLabel isCurrent={isCurrent} onJumpToday={jumpToToday} t={t}>
           <span style={{ fontSize:"var(--text-sm)", color:"var(--charcoal-xl)", fontWeight:600 }}>{weekLabel}</span>
         </HeaderLabel>
-        <button className="month-nav-btn" onClick={() => setSelectedDate(addDays(selectedDate, 1))}>›</button>
+        <button type="button" className="month-nav-btn" aria-label={t("next")} onClick={() => setSelectedDate(addDays(selectedDate, 1))}><IconChevronRight size={18} /></button>
       </div>
       <div {...weekSwipe.containerProps} style={{ ...weekSwipe.containerProps.style, paddingBottom: 8 }}>
         <div style={weekSwipe.stripStyle}>

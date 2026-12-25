@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from "react";
 import { supabase } from "../../supabaseClient";
 import { useT } from "../../i18n/index";
 import { useCardigan } from "../../context/CardiganContext";
-import { shortDateToISO, formatShortDateWithYear, displayShortDate } from "../../utils/dates";
+import { rowISO, formatShortDateWithYear, displayShortDate } from "../../utils/dates";
 import { classifySessions } from "../../hooks/usePatientPortalData";
 import { usePatientDocuments } from "../../hooks/usePatientDocuments";
 import { IconCalendar, IconCheck, IconChevronRight, IconUser, IconX } from "../../components/Icons";
@@ -165,7 +165,7 @@ export function PatientHome({ data }: PatientHomeProps) {
     if (!future.length) return null;
     const withIso = future.map((s: Row) => ({
       ...s,
-      _iso: shortDateToISO(s.date) + " " + (s.time || "00:00"),
+      _iso: rowISO(s) + " " + (s.time || "00:00"),
     }));
     withIso.sort((a: Row, b: Row) => a._iso.localeCompare(b._iso));
     return withIso[0];
@@ -175,7 +175,7 @@ export function PatientHome({ data }: PatientHomeProps) {
   const pastSorted = useMemo(() => {
     const withIso = past.map((s: Row) => ({
       ...s,
-      _iso: shortDateToISO(s.date) + " " + (s.time || "00:00"),
+      _iso: rowISO(s) + " " + (s.time || "00:00"),
     }));
     withIso.sort((a: Row, b: Row) => b._iso.localeCompare(a._iso));
     return withIso;
@@ -517,7 +517,7 @@ export function PatientHome({ data }: PatientHomeProps) {
         open={!!cancelTarget}
         title={cancelTarget
           ? t("patientHome.cancelDialogTitle", {
-              date: displayShortDate(formatShortDateWithYear(new Date(shortDateToISO(cancelTarget.date) + "T12:00:00"))),
+              date: displayShortDate(formatShortDateWithYear(new Date(rowISO(cancelTarget) + "T12:00:00"))),
             })
           : ""}
         body={t("patientHome.cancelDialogBody", { name: therapistDisplayName })}

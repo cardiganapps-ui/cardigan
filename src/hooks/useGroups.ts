@@ -5,7 +5,7 @@ import {
   GROUP_STATUS, SCHEDULING_MODE, SESSION_STATUS,
   RECURRENCE_WINDOW_WEEKS, DEFAULT_RECURRENCE_FREQUENCY,
 } from "../data/constants";
-import { parseShortDate, parseLocalDate, toISODate } from "../utils/dates";
+import { parseShortDate, parseRowDate, parseLocalDate, toISODate } from "../utils/dates";
 import { sessionCountsTowardBalance } from "../utils/accounting";
 import { computeGroupSessionRows } from "../utils/groupRecurrence";
 import type { GroupSessionRow, GRMember } from "../utils/groupRecurrence";
@@ -407,7 +407,7 @@ export function createGroupActions(
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const futureRows = upcomingSessions.filter(s =>
       s.group_id === groupId && s.patient_id === patientId &&
-      s.status === SESSION_STATUS.SCHEDULED && parseShortDate(s.date) >= today
+      s.status === SESSION_STATUS.SCHEDULED && parseRowDate(s) >= today
     );
     const toDeleteIds = futureRows.map(s => s.id).filter(id => !(typeof id === "string" && id.startsWith("temp")));
     const deletedIds = new Set(futureRows.map(s => s.id));
@@ -523,7 +523,7 @@ export function createGroupActions(
     if (!group) return false;
     const cutoff = finishDate ? parseLocalDate(finishDate) : (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
     const futureRows = upcomingSessions.filter(s =>
-      s.group_id === groupId && s.status === SESSION_STATUS.SCHEDULED && parseShortDate(s.date) >= cutoff);
+      s.group_id === groupId && s.status === SESSION_STATUS.SCHEDULED && parseRowDate(s) >= cutoff);
     const toDeleteIds = futureRows.map(s => s.id).filter(id => !(typeof id === "string" && id.startsWith("temp")));
     const deletedIds = new Set(futureRows.map(s => s.id));
 
@@ -565,7 +565,7 @@ export function createGroupActions(
 
     // Delete future scheduled group rows from the effective date.
     const toDelete = upcomingSessions.filter(s =>
-      s.group_id === groupId && s.status === SESSION_STATUS.SCHEDULED && parseShortDate(s.date) >= effDate);
+      s.group_id === groupId && s.status === SESSION_STATUS.SCHEDULED && parseRowDate(s) >= effDate);
     const toDeleteIds = toDelete.map(s => s.id).filter(id => !(typeof id === "string" && id.startsWith("temp")));
     const deletedIds = new Set(toDelete.map(s => s.id));
 

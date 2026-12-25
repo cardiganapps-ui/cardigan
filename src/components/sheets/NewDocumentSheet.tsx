@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { IconX, IconUpload } from "../Icons";
-import { shortDateToISO } from "../../utils/dates";
+import { rowISO } from "../../utils/dates";
 import { useT } from "../../i18n/index";
 import { useEscape } from "../../hooks/useEscape";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -46,7 +46,7 @@ export function NewDocumentSheet({ onClose, patients, upcomingSessions, uploadDo
   const patientSessions = patientId
     ? (upcomingSessions || []).filter((s: Row) => s.patient_id === patientId)
         .sort((a: Row, b: Row) => {
-          const da = shortDateToISO(a.date), db = shortDateToISO(b.date);
+          const da = rowISO(a), db = rowISO(b);
           return db.localeCompare(da);
         })
     : [];

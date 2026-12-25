@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { IconPlus, IconRepeat, IconPaperclip } from "../../components/Icons";
-import { shortDateToISO, todayISO, displayShortDate } from "../../utils/dates";
+import { moneyRowISO, todayISO, displayShortDate } from "../../utils/dates";
 import { formatMXN } from "../../utils/format";
 import { useCardiganMain } from "../../context/CardiganContext";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -86,7 +86,7 @@ export function GastosTab({
     const today = todayISO();
     let list = [...(expenses || [])];
     if (dateFrom) list = list.filter((e: Row) => {
-      const iso = shortDateToISO(e.date);
+      const iso = moneyRowISO(e);
       return iso >= dateFrom && iso <= today;
     });
     // Re-derive the effective filter inside the memo so the deps stay
@@ -97,7 +97,7 @@ export function GastosTab({
     if (pendingOnly) {
       list = list.filter((e: Row) => e.tax_treatment === TAX_TREATMENT.DEDUCTIBLE && !e.receipt_document_id);
     }
-    list.sort((a: Row, b: Row) => shortDateToISO(b.date).localeCompare(shortDateToISO(a.date)));
+    list.sort((a: Row, b: Row) => moneyRowISO(b).localeCompare(moneyRowISO(a)));
     const total = list.reduce((s: number, e: Row) => s + e.amount, 0);
 
     // KPI sums computed from full expense set (not the filtered view).
@@ -107,7 +107,7 @@ export function GastosTab({
     let monthSum = 0, yearSum = 0;
     for (const e of (expenses || [])) {
       if (e.tax_treatment === TAX_TREATMENT.PERSONAL) continue;
-      const iso = shortDateToISO(e.date);
+      const iso = moneyRowISO(e);
       if (iso?.startsWith(ymThisMonth)) monthSum += e.amount;
       if (iso >= ymYearStart) yearSum += e.amount;
     }
@@ -165,7 +165,7 @@ export function GastosTab({
   return (
     <div style={{ padding: "0 16px 24px" }}>
       {/* KPI band */}
-      <div className="fin-stats-grid">
+      <div className="fin-stats-grid" style={{ padding: 0 }}>
         <div className="stat-tile">
           <div className="stat-tile-label">{t("gastos.thisMonth")}</div>
           <div className="stat-tile-val" style={{ color: "var(--charcoal)", fontVariantNumeric: "tabular-nums" }}>
@@ -263,32 +263,16 @@ export function GastosTab({
           noise). The full 11-category enum is the universe of choices,
           but the chip set is the *user's* subset of it. */}
       {visibleCategories.length >= 2 && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-          <button type="button"
-            className="btn-tap"
-            onClick={() => setCategoryFilter(null)}
-            style={{
-              border: "1px solid var(--border-lt)",
-              background: effectiveCategoryFilter == null ? "var(--teal-pale)" : "var(--white)",
-              color: effectiveCategoryFilter == null ? "var(--teal-dark)" : "var(--charcoal-md)",
-              borderRadius: "var(--radius-pill)",
-              padding: "4px 12px", fontSize: 11, fontWeight: 700,
-              cursor: "pointer",
-            }}>
+        <div className="filter-pill-row" style={{ marginBottom: 12 }}>
+          <button type="button" aria-pressed={effectiveCategoryFilter == null}
+            className={`filter-pill ${effectiveCategoryFilter == null ? "is-active" : ""}`}
+            onClick={() => setCategoryFilter(null)}>
             {t("finances.periodAll")}
           </button>
           {visibleCategories.map((c: string) => (
-            <button key={c} type="button"
-              className="btn-tap"
-              onClick={() => setCategoryFilter(effectiveCategoryFilter === c ? null : c)}
-              style={{
-                border: "1px solid var(--border-lt)",
-                background: effectiveCategoryFilter === c ? "var(--teal-pale)" : "var(--white)",
-                color: effectiveCategoryFilter === c ? "var(--teal-dark)" : "var(--charcoal-md)",
-                borderRadius: "var(--radius-pill)",
-                padding: "4px 12px", fontSize: 11, fontWeight: 700,
-                cursor: "pointer",
-              }}>
+            <button key={c} type="button" aria-pressed={effectiveCategoryFilter === c}
+              className={`filter-pill ${effectiveCategoryFilter === c ? "is-active" : ""}`}
+              onClick={() => setCategoryFilter(effectiveCategoryFilter === c ? null : c)}>
               {t(`gastos.cat.${c}`)}
             </button>
           ))}
@@ -297,14 +281,14 @@ export function GastosTab({
 
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <button type="button" className="btn btn-primary btn-tap"
-          onClick={onRecord} style={{ flex: 1, height: 40, fontSize: 13 }}>
+          onClick={onRecord} style={{ flex: 1, height: 44, fontSize: 14 }}>
           + {t("gastos.record")}
         </button>
         <button type="button" className="btn btn-secondary btn-tap"
           onClick={onManageRecurring}
           aria-label={t("gastos.recurringTitle")}
-          style={{ width: 40, padding: 0 }}>
-          <IconRepeat size={14} />
+          style={{ width: 44, height: 44, padding: 0 }}>
+          <IconRepeat size={16} />
         </button>
       </div>
 
@@ -314,7 +298,7 @@ export function GastosTab({
           fontSize: 12, color: "var(--charcoal-xl)", marginBottom: 10,
           fontVariantNumeric: "tabular-nums",
         }}>
-          {filtered.length} · −{formatMXN(totalFiltered)}
+          {t("gastos.count", { count: filtered.length, plural: filtered.length === 1 ? "" : "s" })} · {formatMXN(totalFiltered)}
         </div>
       )}
 
@@ -328,6 +312,7 @@ export function GastosTab({
         />
       )}
 
+      {visibleRows.length > 0 && <div className="card">
       {visibleRows.map((e: Row, i: number) => {
         const isExpanded = confirmDeleteId === e.id;
         const isReceiptPending = e.tax_treatment === TAX_TREATMENT.DEDUCTIBLE && !e.receipt_document_id;
@@ -424,6 +409,7 @@ export function GastosTab({
           </div>
         );
       })}
+      </div>}
 
       {visibleCount < filtered.length && (
         <div ref={sentinelRef} style={{ height: 1, marginTop: 4 }} aria-hidden="true" />

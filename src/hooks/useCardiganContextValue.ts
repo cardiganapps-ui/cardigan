@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect } from "react";
 import { isEpisodic } from "../data/constants";
-import { shortDateToISO, todayISO as todayISOFn } from "../utils/dates";
+import { rowISO, todayISO as todayISOFn } from "../utils/dates";
 import type { CardiganData } from "./useCardiganData";
 import type { PatientRow, SessionRow } from "../types/rows";
 
@@ -187,7 +187,7 @@ export function useCardiganContextValue(deps: CardiganContextValueDeps) {
         if (row.patient_id !== patient.id) return false;
         if (row.id === s.id) return false;
         if (row.status !== "scheduled") return false;
-        const iso = shortDateToISO(row.date);
+        const iso = rowISO(row);
         return iso >= todayIso;
       });
       if (hasFuture) return ok;

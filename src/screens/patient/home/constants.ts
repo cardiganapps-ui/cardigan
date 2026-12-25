@@ -1,5 +1,5 @@
 import { IconUsers, IconCamera, IconPhone, IconHome } from "../../../components/Icons";
-import { shortDateToISO } from "../../../utils/dates";
+import { rowISO } from "../../../utils/dates";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -116,7 +116,7 @@ export function computeJourneyStats(allSessions: Row[], patientId: string) {
   const own = (allSessions || []).filter((s: Row) => s.patient_id === patientId);
   if (own.length === 0) return null;
   const isos = own
-    .map((s: Row) => shortDateToISO(s.date))
+    .map((s: Row) => rowISO(s))
     .filter(Boolean)
     .sort();
   if (isos.length === 0) return null;
@@ -126,7 +126,7 @@ export function computeJourneyStats(allSessions: Row[], patientId: string) {
   const completedCount = own.filter((s: Row) => {
     if (s.status === "completed" || s.status === "charged") return true;
     if (s.status === "scheduled") {
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (!iso) return false;
       const [h = "0", m = "0"] = (s.time || "00:00").split(":");
       const ts = new Date(`${iso}T${h.padStart(2,"0")}:${m.padStart(2,"0")}:00`).getTime() + 3_600_000;

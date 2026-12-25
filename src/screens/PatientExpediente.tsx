@@ -3,7 +3,7 @@ import { getClientColor } from "../data/seedData";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
-import { shortDateToISO, todayISO, isoToShortDateWithYear } from "../utils/dates";
+import { rowISO, todayISO, isoToShortDateWithYear } from "../utils/dates";
 import { phoneHref, emailHref, phoneDigits } from "../utils/contact";
 import { isNative } from "../lib/platform";
 import { launchUrl } from "../lib/nativeBrowser";
@@ -167,7 +167,7 @@ export function PatientExpediente({
     (upcomingSessions || [])
       .filter((s: Row) => s.patient_id === patient.id)
       .sort((a: Row, b: Row) => {
-        const da = shortDateToISO(a.date), db = shortDateToISO(b.date);
+        const da = rowISO(a), db = rowISO(b);
         if (da !== db) return db.localeCompare(da);
         return (b.time || "").localeCompare(a.time || "");
       }),
@@ -185,7 +185,7 @@ export function PatientExpediente({
         }
       }
       if (sessDateFrom || sessDateTo) {
-        const iso = shortDateToISO(s.date);
+        const iso = rowISO(s);
         if (sessDateFrom && iso < sessDateFrom) return false;
         if (sessDateTo && iso > sessDateTo) return false;
       }
@@ -196,7 +196,7 @@ export function PatientExpediente({
   const { upcomingPSessions, pastPSessions } = useMemo(() => {
     const todayIso = todayISO();
     const byDateTimeAsc = (a: Row, b: Row) => {
-      const da = shortDateToISO(a.date), db = shortDateToISO(b.date);
+      const da = rowISO(a), db = rowISO(b);
       if (da !== db) return da.localeCompare(db);
       return (a.time || "").localeCompare(b.time || "");
     };
@@ -204,7 +204,7 @@ export function PatientExpediente({
     const upcoming: Row[] = [];
     const past: Row[] = [];
     for (const s of filteredPSessions) {
-      if (shortDateToISO(s.date) >= todayIso) upcoming.push(s);
+      if (rowISO(s) >= todayIso) upcoming.push(s);
       else past.push(s);
     }
     upcoming.sort(byDateTimeAsc);
@@ -217,12 +217,12 @@ export function PatientExpediente({
     [notes, patient.id]
   );
 
-  const earliestISO = pSessions.length > 0 ? shortDateToISO(pSessions[pSessions.length - 1].date) : null;
+  const earliestISO = pSessions.length > 0 ? rowISO(pSessions[pSessions.length - 1]) : null;
 
   const filteredSessions = useMemo(() => {
     const now = todayISO();
     return pSessions.filter((s: Row) => {
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (iso > now) return false;
       if (dateFrom && iso < dateFrom) return false;
       if (dateTo && iso > dateTo) return false;
