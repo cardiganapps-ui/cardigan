@@ -1,0 +1,1 @@
+import{d2 as e}from"./index-69Gg4dWC.js";import"./sentry-DnkWte70.js";import"./react-Cna7ye76.js";import"./aws-s3-D7HrI6pR.js";import"./supabase-BHBGFv7n.js";class l extends e{async canOpenUrl(r){return{value:!0}}async openUrl(r){return window.open(r.url,"_blank"),{completed:!0}}}export{l as AppLauncherWeb};
