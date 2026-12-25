@@ -106,7 +106,10 @@ Demo mode (`useDemoData`) returns the same shape with all mutations no-ops, so e
 - `admin-block-user.ts` / `admin-delete-user.ts` are admin-only mutations over `auth.users`.
 
 ### Service worker & updates
-`main.tsx` registers `/sw.js` with `updateViaCache: 'none'`, polls for updates on focus and every 30 min, and dispatches `cardigan-update-ready` events. `components/UpdatePrompt.tsx` surfaces the "Actualización disponible" toast; tapping it posts `SKIP_WAITING` and reloads on `controllerchange`. Do NOT auto-activate waiting SWs — it would reload mid-action.
+**Every page load gets the newest version.** `src/swShell.ts` answers navigations network-first and only falls back to the saved copy when offline, on a 5xx, or after 3 s. Rules that keep it that way:
+- **Installing must stay instant.** Never download in `install`/`activate`: `reg.update()` queues behind an unfinished install, which once left "Buscar actualizaciones" hanging and phones on the old version. The offline copy is saved later, when the page posts `CACHE_APP`; a copy without its `/__complete` marker is never served.
+- **`skipWaiting` is safe only because `controllerchange` does not reload.** `src/lib/appUpdate.ts` decides: it compares the running main script with the one on `/` (on load, on return, every 15 min) and reloads only if nothing has been touched and `safeToReload()` holds (no sheet, no edited field or note, no save in flight). Otherwise `UpdatePrompt` shows "Actualizar" and reloads after 30 s idle. One automatic reload per version, so it can't loop.
+- `e2e/update.spec.js` covers old → new, offline, a stalled download and unsaved text. The store apps skip all of this (`isNative()`).
 
 ### Screens & layering
 - Routing is hash-based (`useNavigation`). App shell in `App.tsx` renders one screen at a time; overlays (sheets, modals, viewers) stack via `useLayer` which wires Escape/back-button dismissal.

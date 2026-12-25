@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- boundary: untyped domain/hook data
 type Row = any;
 import { openExternal } from "../lib/nativeBrowser";
+import { applyUpdate, findUpdate } from "../lib/appUpdate";
 import { DiagnosticsSheet } from "../components/sheets/DiagnosticsSheet";
 // Lazy-loaded so Stripe.js + the PaymentElement bundle aren't pulled
 // into the main chunk for users who never open the payment sheet.
@@ -245,53 +246,23 @@ export function Settings({ user, signOut, refreshUser }: SettingsProps) {
   const [updateStatus, setUpdateStatus] = useState<{ msg: string; tone: "ok" | "info" | "err" } | null>(null);
 
   /* ── Manual update check ────────────────────────────────────────
-     Escape hatch for when the automatic SW update flow has missed a
-     deploy (iOS standalone PWA occasionally stalls on updatefound;
-     the event fires before our listener attaches and the banner
-     never appears). Triggers reg.update() directly, then inspects
-     reg.waiting / reg.installing and surfaces an inline status
-     instead of relying on the toast. If a waiting SW is found, we
-     tell the user to tap once more to apply — keeping the "no
-     unexpected reload" guarantee. */
+     Asks the live site directly, with a time limit, so it always ends
+     in an answer. (It used to wait on the service worker, which could
+     hold it on "Buscando…" for as long as a download took.) */
   const checkForUpdate = useCallback(async () => {
     if (updateChecking) return;
-    if (!("serviceWorker" in navigator)) {
-      setUpdateStatus({ msg: t("settings.updateUnsupported") || "Tu navegador no soporta actualizaciones automáticas.", tone: "err" });
-      return;
-    }
     setUpdateChecking(true);
-    setUpdateStatus({ msg: t("settings.updateChecking") || "Buscando…", tone: "info" });
+    setUpdateStatus({ msg: t("settings.updateChecking"), tone: "info" });
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (!reg) {
-        setUpdateStatus({ msg: t("settings.updateNoReg") || "No se detectó una instalación activa. Cierra y vuelve a abrir la app.", tone: "err" });
+      const version = await findUpdate();
+      if (version) {
+        setUpdateStatus({ msg: t("settings.updateApplying"), tone: "info" });
+        applyUpdate(version);
         return;
       }
-      await reg.update();
-
-      // If there's already a waiting SW, apply immediately — this is the
-      // common iOS case where a prior update was silently installed but
-      // the banner never appeared.
-      if (reg.waiting) {
-        setUpdateStatus({ msg: t("settings.updateApplying") || "Actualizando…", tone: "info" });
-        reg.waiting.postMessage({ type: "SKIP_WAITING" });
-        // controllerchange in main.tsx reloads the page.
-        return;
-      }
-      if (reg.installing) {
-        const sw = reg.installing;
-        setUpdateStatus({ msg: t("settings.updateInstalling") || "Descargando nueva versión…", tone: "info" });
-        sw.addEventListener("statechange", () => {
-          if (sw.state === "installed" && navigator.serviceWorker.controller) {
-            setUpdateStatus({ msg: t("settings.updateApplying") || "Actualizando…", tone: "info" });
-            sw.postMessage({ type: "SKIP_WAITING" });
-          }
-        });
-        return;
-      }
-      setUpdateStatus({ msg: t("settings.updateNone") || "Ya tienes la versión más reciente.", tone: "ok" });
+      setUpdateStatus({ msg: t("settings.updateNone"), tone: "ok" });
     } catch {
-      setUpdateStatus({ msg: t("settings.updateErr") || "No se pudo buscar actualizaciones. Revisa tu conexión.", tone: "err" });
+      setUpdateStatus({ msg: t("settings.updateErr"), tone: "err" });
     } finally {
       setUpdateChecking(false);
     }

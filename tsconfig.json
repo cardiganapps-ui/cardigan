@@ -28,5 +28,5 @@
   // is type-checked by its own src/sw-tsconfig.json (lib WebWorker, no
   // DOM). Excluded here so the DOM-lib program doesn't choke on
   // ServiceWorkerGlobalScope / self.__WB_MANIFEST etc.
-  "exclude": ["src/sw.ts"]
+  "exclude": ["src/sw.ts", "src/swShell.ts"]
 }
