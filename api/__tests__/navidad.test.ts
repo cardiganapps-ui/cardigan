@@ -150,6 +150,14 @@ describe("sending", () => {
     expect(by[6].reason).toBe("Su correo rebota");
   });
 
+  it("includes the two people the owner asked for, unless they opted out", async () => {
+    const [yes, no] = ["4eb3762c-681e-48f4-9267-92bd1a49208e", "1261b0eb-f742-408f-a233-b4888746b528"];
+    db.users = [user(0, { email: "admin@example.com" }), user(6, { id: yes, email_confirmed_at: null }), user(6, { id: no })];
+    db.t.lifecycle_emails.push({ user_id: no, kind: "opt_out" });
+    const { body } = await call(admin, { method: "GET" });
+    expect(body.recipients.map((r: Row) => [r.userId, r.status])).toEqual([[id(0), "excluded"], [yes, "pending"], [no, "excluded"]]);
+  });
+
   it("doesn't thank people for sessions scheduled after they left", async () => {
     // Weekly slots still on the calendar; they last came 100 days ago.
     const day = (d: number) => { const x = new Date(Date.now() - d * 86_400_000); return `${x.getDate()}-${["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][x.getMonth()]}`; };
