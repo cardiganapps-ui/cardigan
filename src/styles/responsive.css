@@ -408,6 +408,11 @@
     opacity var(--dur-base) var(--ease-out);
 }
 
+/* Five Finanzas tabs on an iPhone SE: smaller text beats "Resu…". */
+@media (max-width: 359px) {
+  .segmented-btn { font-size: 11px; padding-left: 2px; padding-right: 2px; }
+}
+
 /* ── HOVER STATES (pointer devices only) ── */
 @media (hover: hover) {
   .row-item:hover { background: var(--teal-mist); }
