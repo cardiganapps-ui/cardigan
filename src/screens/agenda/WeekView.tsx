@@ -1,3 +1,4 @@
+import { IconChevronRight } from "../../components/Icons";
 import { useState, useCallback } from "react";
 import { TODAY } from "../../data/seedData";
 import { formatShortDate, displayShortDate } from "../../utils/dates";
@@ -55,11 +56,11 @@ export function WeekView({ selectedDate, setSelectedDate, setView, onSelectSessi
         <Toggle on={showWeekends} onToggle={() => setShowWeekends(v => !v)} />
       </div>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 16px 8px" }}>
-        <button className="month-nav-btn" onClick={() => setSelectedDate(addDays(selectedDate, -7))}>‹</button>
+        <button type="button" className="month-nav-btn" aria-label={t("previous")} onClick={() => setSelectedDate(addDays(selectedDate, -7))}><IconChevronRight size={18} style={{ transform:"rotate(180deg)" }} /></button>
         <HeaderLabel isCurrent={isCurrent} onJumpToday={jumpToToday} t={t}>
           <span style={{ fontFamily:"var(--font-d)", fontSize:"var(--text-lg)", fontWeight:800, color:"var(--charcoal)" }}>{weekLabel}</span>
         </HeaderLabel>
-        <button className="month-nav-btn" onClick={() => setSelectedDate(addDays(selectedDate, 7))}>›</button>
+        <button type="button" className="month-nav-btn" aria-label={t("next")} onClick={() => setSelectedDate(addDays(selectedDate, 7))}><IconChevronRight size={18} /></button>
       </div>
       <div style={{ display:"flex", padding:"0 16px", position:"relative" }}>
         <div className="week-time-col">
@@ -79,9 +80,10 @@ export function WeekView({ selectedDate, setSelectedDate, setView, onSelectSessi
           <div className="week-now-line"
             aria-hidden="true"
             style={{
-              left: `calc(44px + (100% - 44px) * ${todayIdx} / ${dayCount})`,
-              width: `calc((100% - 44px) / ${dayCount})`,
-              top: `calc(52px + var(--week-row-h) * ${nowHourFloat - 7})`,
+              // 16px side padding + 44px hour column; 58px = day header (56 + 2).
+              left: `calc(60px + (100% - 76px) * ${todayIdx} / ${dayCount})`,
+              width: `calc((100% - 76px) / ${dayCount})`,
+              top: `calc(58px + var(--week-row-h) * ${nowHourFloat - 7})`,
             }} />
         )}
       </div>

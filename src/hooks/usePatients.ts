@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { supabase } from "../supabaseClient";
 import { DAY_ORDER } from "../data/seedData";
-import { getInitials, shortDateToISO, todayISO } from "../utils/dates";
+import { getInitials, rowISO, todayISO } from "../utils/dates";
 import { recalcPatientCounters } from "../utils/patients";
 import type { TablesInsert, TablesUpdate } from "../types/db";
 import type { Json } from "../types/supabase";
@@ -161,7 +161,7 @@ export function createPatientActions(
   _setPatientsRef = setPatients;
   _setSessionsRef = setUpcomingSessions;
 
-  async function createPatient({ name, parent, rate, phone, email, birthdate, tutorFrequency, schedules, recurring, startDate, endDate, whatsappEnabled, externalFolderUrl, heightCm, goalWeightKg, goalBodyFatPct, goalSkeletalMuscleKg, allergies, medicalConditions, schedulingMode, firstConsult, openingBalance }: {
+  async function createPatient({ name, parent, rate, phone, email, birthdate, tutorFrequency, schedules, recurring, startDate, endDate, whatsappEnabled, externalFolderUrl, heightCm, goalWeightKg, goalBodyFatPct, goalSkeletalMuscleKg, allergies, medicalConditions, schedulingMode, firstConsult, openingBalance, batchPosition = 0 }: {
     name?: string;
     parent?: string;
     rate?: Num;
@@ -184,6 +184,10 @@ export function createPatientActions(
     schedulingMode?: string;
     firstConsult?: ConsultSlot;
     openingBalance?: Num;
+    /** Place in a list being added in one go. `patients` here is the list
+        as it was before the first one, so colors and the "first patient"
+        event need to know how many went in ahead. */
+    batchPosition?: number;
   }) {
     if (!name?.trim()) return false;
     if (patients.some(p => p.name.toLowerCase() === name.trim().toLowerCase())) {
@@ -193,7 +197,7 @@ export function createPatientActions(
     const mode = schedulingMode === "episodic" ? "episodic" : "recurring";
     const sched = schedules?.length ? schedules : [{ day: "Lunes", time: "16:00" }];
     const patientRate = Number(rate) || 0;
-    const colorIdx = patients.length % 7;
+    const colorIdx = (patients.length + batchPosition) % 7;
 
     // Pre-compute the recurring session rows client-side so the initial
     // patient INSERT can include final `sessions` and `billed` counters.
@@ -313,7 +317,7 @@ export function createPatientActions(
       const tempId = seedOptimistic();
       await enqueue("patients.create", { userId, p_patient: pPatient, p_sessions: pSessions }, { tempId });
       setMutating(false);
-      if (patients.length === 0) track("first_patient_created");
+      if (patients.length + batchPosition === 0) track("first_patient_created");
       return true;
     }
 
@@ -329,7 +333,7 @@ export function createPatientActions(
       const tempId = seedOptimistic();
       await enqueue("patients.create", { userId, p_patient: pPatient, p_sessions: pSessions }, { tempId });
       setMutating(false);
-      if (patients.length === 0) track("first_patient_created");
+      if (patients.length + batchPosition === 0) track("first_patient_created");
       return true;
     }
     const result = rpcData as unknown as { patient?: Patient; sessions?: Session[] } | null;
@@ -351,7 +355,7 @@ export function createPatientActions(
     // Activation funnel: the FIRST patient is the key "aha" milestone.
     // `patients` is the pre-insert closure array, so length 0 means this
     // is the user's first. Fire-and-forget; no PII in the payload.
-    if (patients.length === 0) track("first_patient_created");
+    if (patients.length + batchPosition === 0) track("first_patient_created");
     return true;
   }
 
@@ -636,7 +640,7 @@ export function createPatientActions(
         s.patient_id === id
         && s.session_type === SESSION_TYPE.INTERVIEW
         && s.status === SESSION_STATUS.SCHEDULED
-        && shortDateToISO(s.date) >= today
+        && rowISO(s) >= today
       )
       .map(s => s.id);
 

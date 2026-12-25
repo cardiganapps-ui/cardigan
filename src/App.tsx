@@ -590,7 +590,7 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
   const {
     openEditPaymentModal, openRecordPaymentModal,
     openRecordExpenseModal, openEditExpenseModal,
-    openRecurringExpenseSheet, openQuickSchedule,
+    openRecurringExpenseSheet, openQuickSchedule, openGuidedSheet,
   } = actionSheets;
 
   /* ── Toast queue (single source of truth) ──
@@ -887,7 +887,7 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
     screen, drawerOpen, setDrawerOpen, tutorial, theme, notifications, showSuccess, showToast,
     pendingFabAction, setPendingFabAction, setActivationShareOpen,
     pendingAgendaViewRef, pendingExpedienteRef, pendingNoteOpenRef,
-    openQuickSchedule, updateSessionStatus, patients, upcomingSessions, t,
+    openQuickSchedule, openGuidedSheet, updateSessionStatus, patients, upcomingSessions, t,
   });
 
   // First-time user gate: a 2-step onboarding wizard before mounting

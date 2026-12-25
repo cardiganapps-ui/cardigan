@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { shortDateToISO, formatShortDateWithYear } from "../../../utils/dates";
+import { rowISO, formatShortDateWithYear } from "../../../utils/dates";
 import { IconUsers } from "../../../components/Icons";
 import { MODALITY_LABEL, MODALITY_ICON, MODALITY_COLOR, STATUS_LABEL, dayName } from "./constants";
 
@@ -28,7 +28,7 @@ export const SessionTimeline = memo(function SessionTimeline({ sessions, theme }
           : displayStatus === "charged" ? "var(--amber)"
           : displayStatus === "cancelled" ? "var(--charcoal-xl)"
           : theme.accentDark;
-        const iso = shortDateToISO(session.date);
+        const iso = rowISO(session);
         const dateLabel = formatShortDateWithYear(new Date(iso + "T12:00:00"));
         const day = dayName(iso);
         const ModalityIcon = MODALITY_ICON[session.modality as keyof typeof MODALITY_ICON] || IconUsers;

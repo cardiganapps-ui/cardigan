@@ -810,7 +810,7 @@ body:has(.sheet-overlay:not(.sheet-overlay--exit)) .fab {
     inset 0 -2px 6px rgba(48, 108, 124, 0.35);
   cursor: pointer; z-index: var(--z-fab);
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--dur-slower) var(--ease-spring), box-shadow var(--dur-slow) ease;
+  transition: transform var(--dur-slower) var(--ease-spring), box-shadow var(--dur-slow) ease, opacity var(--dur-base) ease;
 }
 .fab:active {
   transform: scale(0.88);
@@ -819,6 +819,8 @@ body:has(.sheet-overlay:not(.sheet-overlay--exit)) .fab {
     0 2px 6px rgba(46, 46, 46, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
+/* Out of the way while reading down a list. Keyboard focus brings it back. */
+.fab.fab-tucked:not(:focus-visible) { transform: translateY(28px) scale(0.6); opacity: 0; pointer-events: none; }
 .fab.fab-open { transform: rotate(45deg); }
 .fab.fab-open:active { transform: rotate(45deg) scale(0.88); }
 
@@ -974,6 +976,10 @@ button.kpi-card:active {
   -webkit-tap-highlight-color: transparent; transition: background var(--dur-slow);
 }
 .row-item:last-child { border-bottom: none; }
+/* Swipeable rows sit in a wrapper, where each one is the last child and
+   would lose its divider. Only the real last row of the card goes without. */
+.card > :not(:last-child) .row-item,
+.card > :not(:last-child) .bal-row { border-bottom: 1px solid var(--border-lt); }
 .row-item:active { background: var(--teal-mist); }
 @media (hover: hover) {
   .row-item:hover { background: var(--teal-mist); }
@@ -988,10 +994,11 @@ button.kpi-card:active {
 .row-content { flex: 1; min-width: 0; }
 .row-title { font-size: 14px; font-weight: 600; color: var(--charcoal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
 .row-sub { font-size: 12px; color: var(--charcoal-xl); }
+.row-sub--clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-right { text-align: right; flex-shrink: 0; }
 .row-amount { font-family: var(--font-d); font-size: 15px; font-weight: 700; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
 .row-date { font-size: 11px; color: var(--charcoal-xl); }
-.row-chevron { color: var(--border); font-size: 14px; flex-shrink: 0; margin-left: 4px; }
+.row-chevron { color: var(--charcoal-xl); opacity: 0.6; display: inline-flex; flex-shrink: 0; margin: 0 -4px 0 -2px; }
 .amount-owe   { color: var(--red); }
 .amount-paid  { color: var(--green); }
 .amount-clear { color: var(--charcoal-xl); }
@@ -1151,7 +1158,63 @@ button.kpi-card:active {
 .input:focus::placeholder { opacity: 0.55; }
 .input.input-error { border-color: var(--red); }
 .input.input-error:focus { box-shadow: var(--focus-ring-danger); }
-.input:disabled { background: var(--cream); color: var(--charcoal-xl); cursor: not-allowed; }
+.input:disabled { background-color: var(--cream); color: var(--charcoal-xl); cursor: not-allowed; }
+
+/* A select must look like one: the reset above removes the native arrow.
+   Mid-grey reads on both themes, since a data URI can't use tokens. */
+select.input, .filter-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a949b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+
+/* Compact filters above a list (Notas, Documentos, Gastos, Expediente). */
+.filter-select {
+  -webkit-appearance: none; appearance: none;
+  min-width: 0; min-height: 40px; padding-left: 14px;
+  font-family: var(--font); font-size: var(--text-md); font-weight: 600;
+  color: var(--charcoal-md); background-color: var(--white);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.filter-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 34px; padding: 0 13px;
+  font-family: var(--font); font-size: var(--text-sm); font-weight: 700;
+  color: var(--charcoal-md); background: var(--white);
+  border: 1px solid var(--border-lt); border-radius: var(--radius-pill);
+  white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.filter-pill:active { transform: scale(0.94); }
+.filter-pill.is-active { background: var(--teal-pale); color: var(--teal-dark); border-color: transparent; }
+.filter-pill-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.filter-pill-row::-webkit-scrollbar { display: none; }
+
+/* Range slider — the native track paints near-black next to our teal. */
+.range {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 6px; border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--teal) var(--fill, 0%), var(--cream-dark) var(--fill, 0%));
+}
+.range::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--cream-dark); }
+.range::-moz-range-progress { height: 6px; border-radius: var(--radius-pill); background: var(--teal); }
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px;
+  border-radius: 50%; background: var(--white);
+  border: 2px solid var(--teal); box-shadow: var(--shadow-sm);
+}
+.range::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%; background: var(--white);
+  border: 2px solid var(--teal); box-shadow: var(--shadow-sm);
+}
 
 /* Inline form-field error message — fades in/out smoothly under the
    input. The previous pattern was a plain conditional <div> with no
@@ -1362,6 +1425,7 @@ button.kpi-card:active {
   font-size: var(--text-xs); font-weight: 700; color: var(--white);
   background: rgba(255,255,255,0.22); border: none; border-radius: var(--radius-pill);
   cursor: pointer; font-family: var(--font); padding: 4px 12px;
+  min-height: 32px; white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
 }
@@ -1559,16 +1623,16 @@ button.kpi-card:active {
   -webkit-overflow-scrolling: touch;
 }
 
-.btn-primary { background: var(--charcoal); color: var(--white); box-shadow: 0 2px 8px rgba(0,0,0,0.08); width: 100%; transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+.btn-primary { background: var(--teal); color: var(--white); box-shadow: var(--shadow-sm); width: 100%; transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease; }
 /* Hover lift only on devices that can actually hover — wrapping in
    `@media (hover: hover)` prevents iOS from leaving a tap-locked
    "stuck-hover" highlight after a touch. The :active state below
    resets the lift on press for both pointer and touch. */
 @media (hover: hover) {
-  .btn-primary:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+  .btn-primary:not(:disabled):hover { transform: translateY(-1px); box-shadow: var(--shadow); }
   .btn-ghost:not(:disabled):hover { background: rgba(91,155,175,0.06); }
 }
-.btn-primary:not(:disabled):active { transform: translateY(0); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.btn-primary:not(:disabled):active { background: var(--teal-dark); transform: translateY(0); }
 .btn-primary-teal {
   background: var(--teal); color: var(--white); width: 100%;
   box-shadow: 0 4px 14px rgba(91,155,175,0.38);

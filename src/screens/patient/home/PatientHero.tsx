@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { shortDateToISO } from "../../../utils/dates";
+import { rowISO } from "../../../utils/dates";
 import { IconCalendar } from "../../../components/Icons";
 import { formatCountdown } from "./constants";
 
@@ -25,7 +25,7 @@ export function PatientHero({ firstName, theme, nextSession, journey, therapistN
 }) {
   const countdown = useMemo(() => {
     if (!nextSession) return null;
-    const iso = shortDateToISO(nextSession.date);
+    const iso = rowISO(nextSession);
     return formatCountdown(iso, nextSession.time);
   }, [nextSession]);
 

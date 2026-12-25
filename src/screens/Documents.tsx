@@ -169,7 +169,7 @@ export function Documents() {
           opening the file picker. */}
       <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         style={{ display:"none" }} onChange={handleFileSelect} />
-      {!readOnly && <button className="btn btn-primary" style={{ width:"100%", fontSize:13, display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginBottom:12 }}
+      {!readOnly && <button className="btn btn-primary" style={{ gap:8, marginBottom:12 }}
         onClick={() => isPro ? fileInputRef.current?.click() : requirePro?.("documents")}
         disabled={uploading}>
         <IconUpload size={14} />
@@ -219,13 +219,13 @@ export function Documents() {
       <div style={{ display:"flex", gap:6, marginBottom:12, flexWrap:"wrap", alignItems:"center" }}>
         {/* Sort */}
         <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-          style={{ fontSize:11, fontWeight:600, fontFamily:"var(--font)", padding:"6px 8px", borderRadius:"var(--radius)", border:"1px solid var(--border)", background:"var(--white)", color:"var(--charcoal-md)", cursor:"pointer" }}>
+          className="filter-select" style={{ flex:1 }}>
           <option value="newest">{t("docs.newest")}</option>
           <option value="name">{t("docs.nameAZ")}</option>
         </select>
         {/* Patient filter */}
         <select value={filterPatient} onChange={e => setFilterPatient(e.target.value)}
-          style={{ fontSize:11, fontWeight:600, fontFamily:"var(--font)", padding:"6px 8px", borderRadius:"var(--radius)", border:"1px solid var(--border)", background:"var(--white)", color:"var(--charcoal-md)", cursor:"pointer", flex:1, minWidth:0 }}>
+          className="filter-select" style={{ flex:1 }}>
           <option value="all">{t("docs.allPatients")}</option>
           <option value="general">{t("docs.generalFilter")}</option>
           {patientsWithDocs.map((p: Row) => (
@@ -234,17 +234,15 @@ export function Documents() {
         </select>
       </div>
       {/* Type filter pills */}
-      <div style={{ display:"flex", gap:4, marginBottom:14 }}>
+      <div className="filter-pill-row" style={{ marginBottom:14 }}>
         {[
           { k:"all", l:t("docs.allTypes") },
           { k:"image", l:t("docs.image") },
           { k:"pdf", l:t("docs.pdf") },
           { k:"doc", l:t("docs.word") },
         ].map(f => (
-          <button key={f.k} onClick={() => setFilterType(f.k)}
-            style={{ padding:"5px 12px", fontSize:11, fontWeight:600, borderRadius:"var(--radius-pill)", border:"none", cursor:"pointer", fontFamily:"var(--font)",
-              background: filterType === f.k ? "var(--teal)" : "var(--white)", color: filterType === f.k ? "white" : "var(--charcoal-md)",
-              boxShadow: filterType === f.k ? "none" : "var(--shadow-sm)" }}>
+          <button key={f.k} type="button" aria-pressed={filterType === f.k} onClick={() => setFilterType(f.k)}
+            className={`filter-pill ${filterType === f.k ? "is-active" : ""}`}>
             {f.l}
           </button>
         ))}

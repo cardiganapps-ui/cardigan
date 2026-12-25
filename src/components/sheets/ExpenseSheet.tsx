@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { todayISO, isoToShortDate, shortDateToISO } from "../../utils/dates";
+import { todayISO, isoToShortDate, moneyRowISO } from "../../utils/dates";
 import {
   EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS,
   PAYMENT_METHOD, TAX_TREATMENT, TAX_TREATMENTS,
@@ -67,7 +67,7 @@ export function ExpenseSheet({ editingExpense, onClose }: { editingExpense?: Row
   const [amount, setAmount] = useState(editingExpense ? String(editingExpense.amount || "") : "");
   const [category, setCategory] = useState<string>(editingExpense?.category || lastCategory);
   const [description, setDescription] = useState(editingExpense?.description || "");
-  const [date, setDate] = useState(editingExpense?.date ? shortDateToISO(editingExpense.date) : todayISO());
+  const [date, setDate] = useState(editingExpense?.date ? moneyRowISO(editingExpense) : todayISO());
   const [paymentMethod, setPaymentMethod] = useState<string>(editingExpense?.payment_method || PAYMENT_METHOD.TRANSFER);
   const [taxTreatment, setTaxTreatment] = useState<string>(editingExpense?.tax_treatment || TAX_TREATMENT.DEDUCTIBLE);
   const [cfdiUuid, setCfdiUuid] = useState(editingExpense?.cfdi_uuid || "");
@@ -79,7 +79,7 @@ export function ExpenseSheet({ editingExpense, onClose }: { editingExpense?: Row
   const [uploading, setUploading] = useState(false);
   const [makeRecurring, setMakeRecurring] = useState(false);
   const [dayOfMonth, setDayOfMonth] = useState(() => {
-    const d = editingExpense?.date ? new Date(shortDateToISO(editingExpense.date)) : new Date();
+    const d = editingExpense?.date ? new Date(moneyRowISO(editingExpense)) : new Date();
     return Number.isFinite(d.getDate()) ? d.getDate() : 1;
   });
   const [formError, setFormError] = useState("");

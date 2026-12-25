@@ -1,5 +1,5 @@
 import { useT } from "../../../i18n/index";
-import { shortDateToISO, formatShortDateWithYear } from "../../../utils/dates";
+import { rowISO, formatShortDateWithYear } from "../../../utils/dates";
 import { IconUsers } from "../../../components/Icons";
 import { MODALITY_LABEL, MODALITY_ICON, MODALITY_COLOR, dayName, formatCountdown } from "./constants";
 
@@ -12,7 +12,7 @@ export function NextSessionCard({ session, onRequestCancel, onRequestReschedule 
   onRequestReschedule?: (s: Row) => void;
 }) {
   const { t } = useT();
-  const iso = shortDateToISO(session.date);
+  const iso = rowISO(session);
   const dateLabel = formatShortDateWithYear(new Date(iso + "T12:00:00"));
   const day = dayName(iso);
   const time = session.time || "—";

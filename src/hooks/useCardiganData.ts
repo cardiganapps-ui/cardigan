@@ -922,6 +922,22 @@ export function useCardiganData(
     if (ok) refresh().catch(() => {});
     return ok;
   };
+  /* Several patients in one go (the quick-start list). One at a time, each
+     through the same transactional RPC as a single patient, with one
+     refresh at the end instead of one per person. Returns which ones went
+     in so the caller can offer to retry the rest. */
+  const createPatients = async (
+    list: Parameters<typeof createPatient>[0][],
+    onProgress?: (done: number) => void,
+  ): Promise<boolean[]> => {
+    const results: boolean[] = [];
+    for (const [i, args] of list.entries()) {
+      results.push(await createPatient({ ...args, batchPosition: i }));
+      onProgress?.(i + 1);
+    }
+    if (results.some(Boolean)) refresh().catch(() => {});
+    return results;
+  };
   // Same closing-the-gap rationale as createPatientWithRefresh above —
   // a fresh potential ships an interview session row alongside the
   // patient, and the optimistic setters can race the next pull. The
@@ -974,7 +990,8 @@ export function useCardiganData(
     applyGroupScheduleChange: guard(applyGroupScheduleChange),
     cancelGroupOccurrence: guard(cancelGroupOccurrence),
     rescheduleGroupOccurrence: guard(rescheduleGroupOccurrence),
-    createPatient: guard(createPatientWithRefresh), updatePatient: guard(updatePatient), deletePatient: guard(deletePatient),
+    createPatient: guard(createPatientWithRefresh),
+    createPatients: readOnly ? (async () => []) as typeof createPatients : createPatients, updatePatient: guard(updatePatient), deletePatient: guard(deletePatient),
     createPotential: guard(createPotentialWithRefresh), discardPotential: guard(discardPotential), convertPotentialToActive: guard(convertPotentialWithRefresh),
     createSession: guard(createSession), updateSessionStatus: guard(updateSessionStatus),
     deleteSession: guard(deleteSession), softDeleteSession,

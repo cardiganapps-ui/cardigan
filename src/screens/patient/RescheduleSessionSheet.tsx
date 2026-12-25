@@ -8,7 +8,7 @@ import { useSheetDrag } from "../../hooks/useSheetDrag";
 import { IconX, IconCalendar } from "../../components/Icons";
 import { SheetOverlay } from "../../components/SheetOverlay";
 import { haptic } from "../../utils/haptics";
-import { todayISO, shortDateToISO } from "../../utils/dates";
+import { todayISO, rowISO } from "../../utils/dates";
 
 /* ── RescheduleSessionSheet ───────────────────────────────────────
    Patient picks a new date + time for an existing scheduled
@@ -49,9 +49,9 @@ export function RescheduleSessionSheet({ open, session, onClose, onRescheduled }
   if (open && session && session.id !== prevSessionId) {
     setPrevSessionId(session.id);
     // Seed the date input. The session stores "D-MMM" + a year-fuzz
-    // heuristic computes the year — we lean on shortDateToISO() to
+    // heuristic computes the year — we lean on rowISO() to
     // do the same conversion the rest of the app uses.
-    setNewDate(shortDateToISO(session.date) || todayISO());
+    setNewDate(rowISO(session) || todayISO());
     setNewTime(session.time || "10:00");
     setErrorHint(null);
   }

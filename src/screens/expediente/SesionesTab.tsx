@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconClipboard } from "../../components/Icons";
+import { IconChevronRight, IconClipboard } from "../../components/Icons";
 import { isTutorSession, isInterviewSession, statusClass, statusLabel } from "../../utils/sessions";
 import { supabase } from "../../supabaseClient";
 import { SESSION_WINDOWING_ACTIVE, sessionWindowCutoffIso } from "../../hooks/useCardiganData";
@@ -421,7 +421,7 @@ function SessionsSection({ title, emptyLabel, sessions, pNotes, onSelect, onOpen
                   </div>
                 )}
               </div>
-              <span className="row-chevron">›</span>
+              <span className="row-chevron"><IconChevronRight size={16} /></span>
             </div>
           );
         })}

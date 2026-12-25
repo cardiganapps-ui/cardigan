@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { getClientColor } from "../../data/seedData";
 import { IconPlus, IconChevron } from "../../components/Icons";
 import { Toggle } from "../../components/Toggle";
-import { shortDateToISO, todayISO, displayShortDate } from "../../utils/dates";
+import { moneyRowISO, todayISO, displayShortDate } from "../../utils/dates";
 import { formatMXN } from "../../utils/format";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Avatar } from "../../components/Avatar";
@@ -62,10 +62,10 @@ export function PagosTab({ payments, patients, onRecordPayment, onEditPayment, o
     const today = todayISO();
     let list = [...payments];
     if (dateFrom) list = list.filter((p: Row) => {
-      const iso = shortDateToISO(p.date);
+      const iso = moneyRowISO(p);
       return iso >= dateFrom && iso <= today;
     });
-    list.sort((a: Row, b: Row) => shortDateToISO(b.date).localeCompare(shortDateToISO(a.date)));
+    list.sort((a: Row, b: Row) => moneyRowISO(b).localeCompare(moneyRowISO(a)));
     const total = list.reduce((s: number, p: Row) => s + p.amount, 0);
     const byPatient: Record<string, Row[]> = {};
     for (const p of list) {
@@ -278,8 +278,8 @@ export function PagosTab({ payments, patients, onRecordPayment, onEditPayment, o
                 type="button"
                 onClick={onAddFirstPatient}
                 className="btn btn-primary"
-                style={{ display:"inline-flex", alignItems:"center", gap:8, width:"auto", padding:"10px 22px", height:"auto", minHeight:0 }}>
-                <IconPlus size={16} /> {t("patients.addFirstCta")}
+                style={{ width:"auto", padding:"0 26px" }}>
+                <IconPlus size={16} /> {t("quickStart.homeCta")}
               </button>
             ) : null;
             return (

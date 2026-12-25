@@ -1,7 +1,7 @@
 import React from "react";
 import { Avatar } from "../../components/Avatar";
 import { SwipeRevealRow } from "../../components/SwipeRevealRow";
-import { IconDollar } from "../../components/Icons";
+import { IconChevronRight, IconDollar } from "../../components/Icons";
 import { useLongPress } from "../../hooks/useLongPress";
 import { getClientColor } from "../../data/seedData";
 import { formatMXN } from "../../utils/format";
@@ -69,16 +69,19 @@ export function PatientRow({ p, i, swipeEnabled, isInterviewLane, isPotential, i
         </div>
       </div>
       <div style={{ flexShrink:0 }}>
-        {filter === "owes"
+        {/* "Activo" is the normal case, so it goes unsaid. What someone owes
+            is worth a glance from any lane. */}
+        {filter === "owes" || (p.status === "active" && p.amountDue > 0)
           ? <span style={{ fontSize:"var(--text-sm)", fontWeight:800, fontFamily:"var(--font-d)", color:"var(--red)" }}>{formatMXN(p.amountDue)}</span>
           : isPotential
             ? <span className="badge badge-rose">{t("patients.statusPotential")}</span>
             : isDiscarded
               ? <span className="badge badge-gray">{t("patients.statusDiscarded")}</span>
-              : <span className={`badge ${p.status==="active"?"badge-teal":"badge-gray"}`}>{p.status==="active"?t("patients.statusActive"):t("patients.statusEnded")}</span>
+              : p.status === "active" ? null
+                : <span className="badge badge-gray">{t("patients.statusEnded")}</span>
         }
       </div>
-      <span className="row-chevron">›</span>
+      <span className="row-chevron"><IconChevronRight size={16} /></span>
     </div>
   );
   const inner = swipeEnabled

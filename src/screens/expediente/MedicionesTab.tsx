@@ -7,7 +7,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { MeasurementSheet } from "../../components/sheets/MeasurementSheet";
 import { InBodyImportSheet } from "../../components/sheets/InBodyImportSheet";
 import { BodyCompositionStack } from "../../components/BodyCompositionStack";
-import { IconTrendingUp } from "../../components/Icons";
+import { IconChevronRight, IconTrendingUp } from "../../components/Icons";
 
 /* ── Mediciones tab ──
    Anthropometric history for a single patient. Visible only when the
@@ -431,7 +431,7 @@ export function MedicionesTab({ patient }: { patient: Row }) {
                     <div className="mediciones-row-notes">{m.notes}</div>
                   )}
                 </div>
-                <span className="row-chevron" aria-hidden>›</span>
+                <span className="row-chevron" aria-hidden><IconChevronRight size={16} /></span>
               </div>
             );
             // Don't wrap in SwipeableRow when readOnly — there's no

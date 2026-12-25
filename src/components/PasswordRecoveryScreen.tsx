@@ -162,7 +162,7 @@ export function PasswordRecoveryScreen({ onSubmit, onSignOut, mode = "recovery" 
           <PasswordInput
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={t("auth.passwordPlaceholder")}
+            placeholder={t("auth.newPasswordPlaceholder")}
             autoComplete="new-password"
             disabled={busy}
           />
@@ -172,7 +172,7 @@ export function PasswordRecoveryScreen({ onSubmit, onSignOut, mode = "recovery" 
           <PasswordInput
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            placeholder={t("auth.passwordPlaceholder")}
+            placeholder={t("auth.newPasswordPlaceholder")}
             autoComplete="new-password"
             disabled={busy}
           />

@@ -34,7 +34,7 @@ export function ActivationChecklist({ userId, accessState, accountCreatedAt, onN
   // previously destructured a non-existent `sessions` (always undefined), so
   // the "scheduled a session" step never completed — typing the context
   // surfaced the bug.
-  const { patients, upcomingSessions, payments, notes, subscription, showSuccess } = ctx;
+  const { patients, upcomingSessions, payments, notes, subscription, showSuccess, openGuidedSheet } = ctx;
 
   const dismissed = useMemo(() => {
     if (!userId) return false;
@@ -174,7 +174,7 @@ export function ActivationChecklist({ userId, accessState, accountCreatedAt, onN
             <button
               key={step.key}
               type="button"
-              onClick={() => onNavigate?.(step.nav)}
+              onClick={() => step.key === "patient" && !done ? openGuidedSheet?.({ kind: "quickStart" }) : onNavigate?.(step.nav)}
               style={{
                 display: "flex", alignItems: "center", gap: 10,
                 padding: "10px 12px",

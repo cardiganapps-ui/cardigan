@@ -3,7 +3,7 @@ import { TODAY } from "../../data/seedData";
 import { collapseGroupOccurrences } from "../../utils/groups";
 import { formatShortDate } from "../../utils/dates";
 import { GroupSessionRow } from "../../components/GroupSessionRow";
-import { IconSun } from "../../components/Icons";
+import { IconSun, IconChevronRight } from "../../components/Icons";
 import { useSwipe } from "../../hooks/useSwipe";
 import { useT } from "../../i18n/index";
 import { SessionRow } from "./SessionRow";
@@ -70,11 +70,11 @@ export function MonthView({ onSelectSession, selectedDate, setSelectedDate, upco
   return (
     <>
       <div className="month-header">
-        <button className="month-nav-btn" onClick={() => goMonth(-1)}>‹</button>
+        <button type="button" className="month-nav-btn" aria-label={t("previous")} onClick={() => goMonth(-1)}><IconChevronRight size={18} style={{ transform:"rotate(180deg)" }} /></button>
         <HeaderLabel isCurrent={isCurrent} onJumpToday={jumpToToday} t={t}>
           <span className="month-title">{MONTH_NAMES[displayMonth]} {displayYear}</span>
         </HeaderLabel>
-        <button className="month-nav-btn" onClick={() => goMonth(1)}>›</button>
+        <button type="button" className="month-nav-btn" aria-label={t("next")} onClick={() => goMonth(1)}><IconChevronRight size={18} /></button>
       </div>
       <div className="month-grid">
         <div className="month-dow-row">{DOW.map((d: string) => <div key={d} className="month-dow">{d}</div>)}</div>

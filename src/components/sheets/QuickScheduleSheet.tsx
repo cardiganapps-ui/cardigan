@@ -6,7 +6,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useSheetDrag } from "../../hooks/useSheetDrag";
 import { useSheetExit } from "../../hooks/useSheetExit";
 import { useCardiganMain } from "../../context/CardiganContext";
-import { todayISO, isoToShortDate, parseShortDate, displayShortDate } from "../../utils/dates";
+import { todayISO, isoToShortDate, parseRowDate, displayShortDate } from "../../utils/dates";
 import { getModalitiesForProfession, MODALITY_I18N_KEY } from "../../data/constants";
 import { haptic } from "../../utils/haptics";
 import { SheetOverlay } from "../SheetOverlay";
@@ -85,8 +85,8 @@ export function QuickScheduleSheet({ patient, onClose, onScheduled }: {
       .slice()
       .sort((a: Row, b: Row) => {
         // Sort by parsed date desc, then created_at as tiebreaker.
-        const aD = parseShortDate(a.date)?.getTime() || 0;
-        const bD = parseShortDate(b.date)?.getTime() || 0;
+        const aD = parseRowDate(a).getTime();
+        const bD = parseRowDate(b).getTime();
         if (aD !== bD) return bD - aD;
         return (b.created_at || "").localeCompare(a.created_at || "");
       });

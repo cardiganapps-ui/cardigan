@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { shortDateToISO } from "../../utils/dates";
+import { rowISO } from "../../utils/dates";
 import { useT } from "../../i18n/index";
 import { useCardiganMain } from "../../context/CardiganContext";
 
@@ -29,7 +29,7 @@ export function NextRemindersPreview({ minutes }: { minutes: number }) {
     for (const s of (upcomingSessions || [])) {
       if (s.status !== "scheduled") continue;
       if (!s.date || !s.time) continue;
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (!iso) continue;
       const [h = "0", mi = "0"] = (s.time || "").split(":");
       const ms = new Date(`${iso}T${h.padStart(2, "0")}:${mi.padStart(2, "0")}:00`).getTime();

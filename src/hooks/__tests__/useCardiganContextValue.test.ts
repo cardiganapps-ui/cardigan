@@ -18,7 +18,7 @@ import { renderHook, cleanup } from "@testing-library/react";
 // passed through as-is (we feed ISO strings directly) and "today" is
 // pinned.
 vi.mock("../../utils/dates", () => ({
-  shortDateToISO: (d: string) => d,
+  rowISO: (row: { date: string }) => row.date,
   todayISO: () => "2026-06-23",
 }));
 
@@ -74,6 +74,7 @@ function baseDeps(over: Record<string, unknown> = {}): CardiganContextValueDeps 
     pendingExpedienteRef: { current: null as unknown },
     pendingNoteOpenRef: { current: null as unknown },
     openQuickSchedule: vi.fn(),
+    openGuidedSheet: vi.fn(),
     updateSessionStatus: vi.fn(async () => true),
     patients: [{ id: "p1", name: "Juan Pérez", scheduling_mode: "episodic" }],
     upcomingSessions: [],

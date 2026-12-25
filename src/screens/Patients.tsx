@@ -4,7 +4,7 @@ import { DAY_ORDER } from "../data/seedData";
 import { IconX, IconUsers, IconTrash, IconPlus, IconEdit, IconDollar } from "../components/Icons";
 import { SwipeRevealRow } from "../components/SwipeRevealRow";
 import ContextMenu, { useContextMenu } from "../components/ContextMenu";
-import { shortDateToISO, parseLocalDate, displayDayName } from "../utils/dates";
+import { rowISO, parseLocalDate, displayDayName } from "../utils/dates";
 import { formatPhoneMX, phoneDigits } from "../utils/contact";
 import { useEscape } from "../hooks/useEscape";
 import { useFocusTrap } from "../hooks/useFocusTrap";
@@ -64,7 +64,7 @@ function EditSection({ title, open, onToggle, forceOpen = false, children }: Edi
 }
 
 export function Patients() {
-  const { patients, upcomingSessions, notes, payments, documents, openRecordPaymentModal, updatePatient, deletePatient, createSession, createNote, updateNote, deleteNote, uploadDocument, renameDocument, tagDocumentSession, deleteDocument, getDocumentUrl, applyScheduleChange, finalizePatient, discardPotential, convertPotentialToActive, mutating, setHideFab, consumeExpediente, requestFabAction, showSuccess, readOnly, navigate, profession } = useCardiganMain();
+  const { patients, upcomingSessions, notes, payments, documents, openRecordPaymentModal, updatePatient, deletePatient, createSession, createNote, updateNote, deleteNote, uploadDocument, renameDocument, tagDocumentSession, deleteDocument, getDocumentUrl, applyScheduleChange, finalizePatient, discardPotential, convertPotentialToActive, mutating, setHideFab, consumeExpediente, requestFabAction, openGuidedSheet, showSuccess, readOnly, navigate, profession } = useCardiganMain();
   const modalities = getModalitiesForProfession(profession);
   const { isTabletSplit } = useViewport();
   const ctxMenu = useContextMenu();
@@ -273,10 +273,10 @@ export function Patients() {
                 affordance competing for attention. */
             <button
               type="button"
-              onClick={() => requestFabAction?.("patient")}
+              onClick={() => openGuidedSheet?.({ kind: "quickStart" })}
               className="btn btn-primary"
-              style={{ display:"inline-flex", alignItems:"center", gap:8, width:"auto", padding:"10px 22px", height:"auto", minHeight:0 }}>
-              <IconPlus size={16} /> {t("patients.addFirstCta")}
+              style={{ width:"auto", padding:"0 26px" }}>
+              <IconPlus size={16} /> {t("quickStart.homeCta")}
             </button>
           )}
         />
@@ -610,7 +610,7 @@ export function Patients() {
                     {isFinalizingPatient && (() => {
                       const cutoff = parseLocalDate(finishDate);
                       const sessionsToRemove = upcomingSessions.filter((s: Row) =>
-                        s.patient_id === selected.id && s.status === "scheduled" && new Date(shortDateToISO(s.date)) > cutoff
+                        s.patient_id === selected.id && s.status === "scheduled" && new Date(rowISO(s)) > cutoff
                       ).length;
                       return (
                         <div style={{ background:"var(--amber-bg)", borderRadius:"var(--radius)", padding:"14px", marginBottom:14 }}>

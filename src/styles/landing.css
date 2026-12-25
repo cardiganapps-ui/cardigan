@@ -61,6 +61,7 @@
   font-weight: 600;
   cursor: pointer;
   padding: 8px 4px;
+  white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   transition: color var(--dur-slow) ease;
 }
@@ -89,6 +90,11 @@
   padding: 88px 0;
   scroll-margin-top: 80px;
   position: relative;
+}
+
+/* iPhone SE width: the logo alone leaves room for both buttons. */
+@media (max-width: 359px) {
+  .lp-nav-brand > span { display: none; }
 }
 
 /* ── HERO ── */
@@ -860,6 +866,7 @@
   .lp-nav-brand { font-size: 17px; }
   .lp-nav-actions { gap: 8px; }
   .lp-nav-link { font-size: 13px; }
+  .lp-nav-actions .lp-btn { height: 42px; padding: 0 16px; font-size: 13px; }
 
   .lp-hero-title { font-size: 38px; }
   .lp-hero-sub { font-size: 16px; margin-bottom: 24px; }
