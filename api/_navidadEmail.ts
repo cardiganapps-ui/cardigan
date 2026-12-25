@@ -103,15 +103,22 @@ export function knitWord(word: string): string[] | null {
   return any && rows[0].length <= COLS - 2 ? rows : null;
 }
 
-function nameTable(name: string): string {
+function nameTable(name: string, base: string): string {
   const rows = knitWord(name);
   if (!rows) {
     return `<tr><td bgcolor="${TEAL}" align="center" style="background:${TEAL};padding:14px 24px 18px;font-family:${SANS};font-size:40px;line-height:46px;font-weight:800;color:${CREAM};">${esc(name)}</td></tr>`;
   }
   const left = Math.floor((COLS - rows[0].length) / 2);
   const grid = [...rows, "", ""].map((r) => "0".repeat(left) + r + "0".repeat(COLS - left - r.length));
-  const body = grid.map((r) => `<tr>${[...r].map((c) => `<td class="k${c}" bgcolor="${c === "1" ? "#F2BE5C" : TEAL}"></td>`).join("")}</tr>`).join("");
-  return `<tr><td bgcolor="${TEAL}" style="background:${TEAL};padding:0;"><table role="img" aria-label="${esc(name)}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0;line-height:0;">${body}</table></td></tr>`;
+  // One cell per run of equal stitches: a tenth of the size of one per
+  // stitch, and no hairline gaps inside a stroke.
+  const body = grid.map((r) => `<tr>${(r.match(/0+|1+/g) || []).map((run) => {
+    const span = run.length > 1 ? ` colspan="${run.length}"` : "";
+    return run[0] === "1"
+      ? `<td${span} class="k s${run.length}" height="6" bgcolor="#F2BE5C"></td>`
+      : `<td${span} class="k" height="6"></td>`;
+  }).join("")}</tr>`).join("\n");
+  return `<tr><td bgcolor="${TEAL}" style="background:${TEAL};padding:0;"><table role="img" aria-label="${esc(name)}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0;line-height:0;background:${TEAL} url(${base}/liso.jpg) 0 0/100% 100% no-repeat;">${body}</table></td></tr>`;
 }
 
 /* ── Copy ── */
@@ -185,7 +192,7 @@ export function composeNavidad(d: NavidadData): { subject: string; html: string;
 
   const figures = c.figures.length ? `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px;border-top:3px dotted ${RED};border-bottom:3px dotted ${RED};"><tr>
-${c.figures.map((f) => `<td align="center" valign="top" width="${Math.floor(100 / c.figures.length)}%" style="padding:20px 6px 18px;font-family:${SANS};"><div class="num" style="font-size:50px;line-height:52px;font-weight:800;letter-spacing:-1.5px;color:${TEAL};">${f.n.toLocaleString("es-MX")}</div><div style="font-size:15px;line-height:20px;color:${INK};">${esc(f.label)}</div></td>`).join("\n")}
+${c.figures.map((f) => `<td align="center" valign="top" width="${Math.floor(100 / c.figures.length)}%" style="padding:20px 6px 18px;font-family:${SANS};"><div class="num" style="font-size:${c.figures.some((x) => x.n > 999) ? 32 : 42}px;line-height:46px;font-weight:800;letter-spacing:-1.5px;color:${TEAL};">${f.n.toLocaleString("es-MX")}</div><div style="font-size:15px;line-height:20px;color:${INK};">${esc(f.label)}</div></td>`).join("\n")}
 </tr></table>` : "";
 
   const steps = c.steps ? `
@@ -206,50 +213,51 @@ ${c.steps.map((s, i) => `<tr><td width="52" valign="top" style="padding:0 0 14px
 <meta name="supported-color-schemes" content="light only">
 <title>${esc(c.subject)}</title>
 <style>
-@font-face{font-family:Nunito;font-weight:400 800;src:url(${d.assetBase || APP}/fonts/nunito-400-latin.woff2) format("woff2");}
 :root{color-scheme:light only;}
 body{margin:0;padding:0;-webkit-text-size-adjust:100%;}
-.k0,.k1{height:9px;padding:0;background-image:url(${base}/punto.png);background-size:100% 100%;}
-.k0{background-color:${TEAL};}
-.k1{background-color:#F2BE5C;}
+.k{height:1.48vw;padding:0;}
 .cta:hover{background:#8F2526 !important;}
-@media (max-width:640px){
-  .page{padding:0 !important;}
-  .card{width:100% !important;}
-  .k0,.k1{height:1.48vw;}
-  .pad{padding-left:24px !important;padding-right:24px !important;}
-  .h1{font-size:30px !important;line-height:35px !important;}
-  .num{font-size:42px !important;line-height:46px !important;}
+@media (min-width:641px){
+.page{padding:28px 12px !important;}
+.k{height:9px !important;}
+.pad{padding-left:48px !important;padding-right:48px !important;}
+.h1{font-size:36px !important;line-height:41px !important;}
+.num{font-size:50px !important;line-height:52px !important;}
 }
+</style>
+<!-- Apart, because Gmail can drop a whole style block over a url(). -->
+<style>
+@font-face{font-family:Nunito;font-weight:400 800;src:url(${d.assetBase || APP}/fonts/nunito-400-latin.woff2) format("woff2");}
+${[1, 2, 3, 4, 5].map((n) => `.s${n}{background-image:url(${base}/punto.png);background-size:${+(100 / n).toFixed(3)}% 100%;}`).join("\n")}
 </style>
 </head>
 <body style="margin:0;padding:0;background:#E4ECEE;">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(c.preheader)}${"&#847;&zwnj;&nbsp;".repeat(60)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E4ECEE" style="background:#E4ECEE;"><tr><td align="center" class="page" style="padding:28px 12px;">
-<table role="presentation" class="card" width="610" cellpadding="0" cellspacing="0" border="0" style="width:610px;max-width:610px;background:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E4ECEE" style="background:#E4ECEE;"><tr><td align="center" class="page" style="padding:0;">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:610px;background:#ffffff;">
 ${band("luces.gif", 610, 99, "")}
 ${band("feliz.jpg", 610, 180, "Feliz Navidad")}
-${d.firstName ? nameTable(d.firstName) : ""}
+${d.firstName ? nameTable(d.firstName, base) : ""}
 ${band("renos.jpg", 610, 252, "Renos, árboles y un copo de nieve tejidos")}
-<tr><td class="pad" style="padding:38px 48px 14px;">
-<h1 class="h1" style="margin:0 0 16px;font-family:${SANS};font-size:36px;line-height:41px;font-weight:800;letter-spacing:-.6px;color:${TEAL};">${esc(c.title)}</h1>
+<tr><td class="pad" style="padding:34px 24px 12px;">
+<h1 class="h1" style="margin:0 0 16px;font-family:${SANS};font-size:30px;line-height:35px;font-weight:800;letter-spacing:-.6px;color:${TEAL};">${esc(c.title)}</h1>
 ${c.intro.map((s) => p(s)).join("\n")}${figures}${steps}${c.after.map((s) => p(s)).join("\n")}
 </td></tr>
-<tr><td class="pad" bgcolor="${CREAM}" style="background:${CREAM};padding:32px 48px 34px;">
+<tr><td class="pad" bgcolor="${CREAM}" style="background:${CREAM};padding:32px 24px 34px;">
 <h2 style="margin:0 0 10px;font-family:${SANS};font-size:27px;line-height:32px;font-weight:800;letter-spacing:-.3px;color:${RED};">Cardigan es completamente gratis</h2>
 ${p(`Todas las funciones, sin tarjeta y sin periodo de prueba. ${trial}`, "margin-bottom:24px;")}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${RED}" class="cta" style="background:${RED};border-radius:28px;"><a href="${esc(c.ctaUrl)}" class="cta" style="display:inline-block;padding:16px 30px;border-radius:28px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:800;color:#ffffff;text-decoration:none;">${esc(c.cta)}</a></td></tr></table>
 </td></tr>
-<tr><td class="pad" style="padding:36px 48px 20px;">
+<tr><td class="pad" style="padding:34px 24px 20px;">
 <h2 style="margin:0 0 8px;font-family:${SANS};font-size:27px;line-height:32px;font-weight:800;letter-spacing:-.3px;color:${TEAL};">Desabotona tu regalo</h2>
 ${p("Este cárdigan tiene cuatro botones, y cada uno esconde algo que ya puedes usar. Toca uno.", "margin-bottom:0;")}
 </td></tr>
 <tr><td style="padding:0;background:${TEAL};" bgcolor="${TEAL}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;"><tr>
 ${[1, 2, 3, 4].map((n) => `<td width="25%" style="font-size:0;line-height:0;padding:0;"><a href="${APP}/navidad/#${n}" style="text-decoration:none;"><img src="${base}/broche-${n}.jpg" width="152" alt="Botón ${n}" style="display:block;width:100%;height:auto;border:0;font-family:${SANS};font-size:15px;line-height:60px;color:${CREAM};text-align:center;"></a></td>`).join("")}
 </tr></table></td></tr>
-<tr><td class="pad" style="padding:34px 48px 30px;">
+<tr><td class="pad" style="padding:32px 24px 28px;">
 ${p("Que estas fiestas te encuentren con calma y en buena compañía.", "margin-bottom:14px;")}
-<p style="margin:0;font-family:${SANS};font-size:17px;line-height:25px;color:${INK};">Un abrazo,<br><strong style="color:${TEAL};">Diego</strong><br>Fundador de Cardigan</p>
+<p style="margin:0;font-family:${SANS};font-size:17px;line-height:25px;color:${INK};">Un abrazo,<br><strong style="color:${TEAL};">El Equipo de Cardigan</strong></p>
 </td></tr>
 ${band("resorte.jpg", 610, 36, "")}
 </table>
@@ -267,7 +275,7 @@ ${band("resorte.jpg", 610, 36, "")}
     `${c.cta}: ${c.ctaUrl}`, "",
     `Desabotona tu regalo: ${APP}/navidad/`, "",
     "Que estas fiestas te encuentren con calma y en buena compañía.", "",
-    "Un abrazo,", "Diego, fundador de Cardigan", "",
+    "Un abrazo,", "El Equipo de Cardigan", "",
     `Para no recibir correos como este: ${d.unsubscribeUrl}`,
   ].join("\n").replace(/\n{3,}/g, "\n\n");
 

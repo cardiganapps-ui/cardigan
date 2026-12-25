@@ -171,6 +171,9 @@ def main():
     center(g, word("NAVIDAD"), 11)
     save_jpg("feliz.jpg", knit(g))
 
+    # Plain cloth behind the recipient's name (11 rows of HTML cells).
+    save_jpg("liso.jpg", knit(blank(11)), 78)
+
     # 3. deer, trees, hem ------------------------------------------------
     g = blank(28)
     for c in range(COLS):
