@@ -230,7 +230,7 @@ export function parseVCards(text: string | null | undefined): ImportedPatient[] 
       const plain = value.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ");
       if (field === "FN") fn = plain;
       else if (field === "N") {
-        const [last = "", first = "", middle = ""] = value.replace(/\\;/g, "\u0000").split(";").map(x => x.replace(/\u0000/g, ";").replace(/\\([,;\\])/g, "$1"));
+        const [last = "", first = "", middle = ""] = value.replace(/\\;/g, "\uE000").split(";").map(x => x.replace(/\uE000/g, ";").replace(/\\([,;\\])/g, "$1"));
         n = [first, middle, last].filter(Boolean).join(" ");
       }
       else if (field === "TEL" && !phone) phone = phoneDigits(plain.replace(/^tel:/i, ""));
