@@ -98,17 +98,13 @@ html[data-theme="dark"] {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* ── Buttons: invert primary in dark mode ── */
-html[data-theme="dark"] .btn-primary {
-  background: #EAEAEA;
-  color: #1A1A1A;
-}
 /* Teal surfaces keep their brand color in dark mode — the `color:
    var(--white)` rule in components.css would otherwise flip to dark
    text (because --white inverts to #1A1A1A), showing as muddy black
    on teal. Hard-code literal #FFFFFF for every teal-backgrounded
    control so the look matches light mode and text stays legible.
    Icons inside these controls use currentColor, so they inherit. */
+html[data-theme="dark"] .btn-primary,
 html[data-theme="dark"] .btn-primary-teal,
 html[data-theme="dark"] .btn-teal {
   color: #FFFFFF;
@@ -227,10 +223,6 @@ html[data-theme="dark"] .lp-btn--primary {
 
 /* ── Hover overrides for dark mode (pointer devices) ── */
 @media (hover: hover) {
-  html[data-theme="dark"] .btn-primary:hover {
-    background: #FFFFFF;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-  }
   html[data-theme="dark"] .fab:hover {
     filter: brightness(1.1);
   }
