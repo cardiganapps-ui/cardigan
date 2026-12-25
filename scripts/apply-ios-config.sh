@@ -3,6 +3,10 @@
 # into the generated iOS project. Idempotent — safe to re-run.
 #
 # Run from repo root.
+#
+# If the build stops at "Fetch provisioning profiles" with
+# REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED, the account holder has to accept
+# the new license at developer.apple.com/account (last: 25 Dec 2026).
 set -euo pipefail
 
 if [ ! -d "ios/App/App" ]; then
