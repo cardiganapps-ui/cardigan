@@ -250,8 +250,7 @@ export function Notes() {
 
       {!selectMode && !readOnly && (
         <div style={{ marginBottom:12 }}>
-          <button className="btn btn-primary" style={{ width:"100%", fontSize:12 }}
-            onClick={() => setShowTemplates(!showTemplates)}>
+          <button className="btn btn-primary" onClick={() => setShowTemplates(!showTemplates)}>
             {t("notes.newNote")}
           </button>
           {showTemplates && (
@@ -276,7 +275,7 @@ export function Notes() {
 
       <div style={{ display:"flex", gap:8, marginBottom:14, alignItems:"center" }}>
         <select value={filterPatient} onChange={e => setFilterPatient(e.target.value)}
-          style={{ flex:1, fontSize:11, fontWeight:600, fontFamily:"var(--font)", padding:"6px 8px", borderRadius:"var(--radius)", border:"1px solid var(--border)", background:"var(--white)", color:"var(--charcoal-md)", cursor:"pointer" }}>
+          className="filter-select" style={{ flex:1 }}>
           <option value="all">{t("docs.allPatients")}</option>
           <option value="general">{t("notes.generalNotes")}</option>
           {patientsWithNotes.map((p: Row) => (
@@ -290,7 +289,7 @@ export function Notes() {
           title={t("notes.inbox")}
           style={{
             display:"flex", alignItems:"center", justifyContent:"center",
-            width:34, height:34, minHeight:34, borderRadius:"var(--radius)",
+            width:40, height:40, minHeight:40, borderRadius:"50%",
             border: `1px solid ${inboxOnly ? "var(--teal)" : "var(--border)"}`,
             background: inboxOnly ? "var(--teal-pale)" : "var(--white)",
             color: inboxOnly ? "var(--teal-dark)" : "var(--charcoal-xl)",
@@ -306,7 +305,7 @@ export function Notes() {
           title={t("notes.onlyFavorites")}
           style={{
             display:"flex", alignItems:"center", justifyContent:"center",
-            width:34, height:34, minHeight:34, borderRadius:"var(--radius)",
+            width:40, height:40, minHeight:40, borderRadius:"50%",
             border: `1px solid ${favoritesOnly ? "var(--amber)" : "var(--border)"}`,
             background: favoritesOnly ? "var(--amber-bg)" : "var(--white)",
             color: favoritesOnly ? "var(--amber)" : "var(--charcoal-xl)",

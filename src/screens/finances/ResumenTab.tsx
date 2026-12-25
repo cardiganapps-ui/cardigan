@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { getClientColor } from "../../data/seedData";
 import { IconTrendingUp, IconTrendingDown, IconDownload } from "../../components/Icons";
-import { shortDateToISO, parseShortDate, SHORT_MONTHS } from "../../utils/dates";
+import { moneyRowISO, parseRowDate, SHORT_MONTHS } from "../../utils/dates";
 import { sessionCountsTowardBalance } from "../../utils/accounting";
 import { formatMXN } from "../../utils/format";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -48,19 +48,19 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
     return { from: `${now.getFullYear()}-01-01`, to: toIsoLocal(now) };
   }, [period]);
 
-  const inRange = (shortDate: string) => {
-    const iso = shortDateToISO(shortDate);
+  const inRange = (row: Row) => {
+    const iso = moneyRowISO(row);
     return iso >= from && iso <= to;
   };
 
   const { income, egresos, profit, byCategory } = useMemo(() => {
     let inc = 0;
-    for (const p of (payments || [])) if (inRange(p.date)) inc += p.amount;
+    for (const p of (payments || [])) if (inRange(p)) inc += p.amount;
     let exp = 0;
     const cat: Record<string, number> = {};
     for (const e of (expenses || [])) {
       if (e.tax_treatment === TAX_TREATMENT.PERSONAL) continue;
-      if (!inRange(e.date)) continue;
+      if (!inRange(e)) continue;
       exp += e.amount;
       cat[e.category] = (cat[e.category] || 0) + e.amount;
     }
@@ -80,19 +80,19 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       months.push({ y: d.getFullYear(), m: d.getMonth(), income: 0, expense: 0 });
     }
-    const matchMonth = (shortDate: string) => {
-      const iso = shortDateToISO(shortDate);
+    const matchMonth = (row: Row) => {
+      const iso = moneyRowISO(row);
       if (!iso) return null;
       const [y, m] = iso.split("-").map(Number);
       return months.find((x) => x.y === y && x.m === m - 1) || null;
     };
     for (const p of (payments || [])) {
-      const bucket = matchMonth(p.date);
+      const bucket = matchMonth(p);
       if (bucket) bucket.income += p.amount;
     }
     for (const e of (expenses || [])) {
       if (e.tax_treatment === TAX_TREATMENT.PERSONAL) continue;
-      const bucket = matchMonth(e.date);
+      const bucket = matchMonth(e);
       if (bucket) bucket.expense += e.amount;
     }
     const peak = months.reduce((m, x) => Math.max(m, x.income, x.expense), 0) || 1;
@@ -106,7 +106,7 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
   const topPatients = useMemo(() => {
     const byPatient = new Map<string, number>();
     for (const p of (payments || [])) {
-      if (!inRange(p.date)) continue;
+      if (!inRange(p)) continue;
       if (!p.patient_id) continue;
       byPatient.set(p.patient_id, (byPatient.get(p.patient_id) || 0) + p.amount);
     }
@@ -132,7 +132,7 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
     const counts = [0, 0, 0, 0, 0, 0, 0]; // Mon..Sun
     for (const s of (upcomingSessions || [])) {
       if (!sessionCountsTowardBalance(s, now)) continue;
-      const d = parseShortDate(s.date);
+      const d = parseRowDate(s);
       if (!d || d < cutoff) continue;
       const dow = (d.getDay() + 6) % 7; // 0=Mon..6=Sun
       counts[dow] += 1;
@@ -167,7 +167,7 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
           negative profit is amber (a real signal but not destructive). */}
       <div style={{
         display: "grid", gap: 10,
-        gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+        gridTemplateColumns: "1fr 1fr",
         marginBottom: 14,
       }}>
         <div className="stat-tile list-entry-stagger" style={{ "--stagger-i": 0 } as React.CSSProperties}>
@@ -188,7 +188,7 @@ export function ResumenTab({ payments, expenses, patients, upcomingSessions }: {
             −<AnimatedNumber value={egresos} format={formatMXN} />
           </div>
         </div>
-        <div className="stat-tile list-entry-stagger" style={{ "--stagger-i": 2 } as React.CSSProperties}>
+        <div className="stat-tile list-entry-stagger" style={{ "--stagger-i": 2, gridColumn: "1 / -1" } as React.CSSProperties}>
           <div className="stat-tile-label">{profit >= 0 ? t("gastos.profitKpi") : t("gastos.profitNegative")}</div>
           <div className="stat-tile-val" style={{
             color: profit >= 0 ? "var(--teal-dark)" : "var(--amber)",

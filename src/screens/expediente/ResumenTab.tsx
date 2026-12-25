@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { shortDateToISO, todayISO, parseLocalDate, displayShortDate, displayDayName } from "../../utils/dates";
+import { rowISO, todayISO, parseLocalDate, displayShortDate, displayDayName } from "../../utils/dates";
 import { isTutorSession, getLastTutorSession, getNextTutorSession } from "../../utils/sessions";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
@@ -67,7 +67,7 @@ function derivePatientSchedules(sessions: Row[], patientId: string, includePast:
     if (s.status === "cancelled" || s.status === "charged") continue;
     if (s.is_recurring !== true) continue;
     if (!includePast) {
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (iso < today) continue;
     }
     const key = `${s.day}|${s.time}`;
@@ -218,7 +218,7 @@ export function ResumenTab({
     for (const s of (upcomingSessions || [])) {
       if (s.patient_id !== patient.id) continue;
       if (s.status === "cancelled" || s.status === "charged") continue;
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (iso > todayISO()) continue;
       if (!latestIso || iso > latestIso) latestIso = iso;
     }
@@ -240,7 +240,7 @@ export function ResumenTab({
     for (const s of (upcomingSessions || [])) {
       if (s.patient_id !== patient.id) continue;
       if (s.status === "cancelled" || s.status === "charged") continue;
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (iso < today) continue;
       // Prefer earliest future date; tiebreak by time so the Resumen
       // shows the patient's literal next appointment.
@@ -260,7 +260,7 @@ export function ResumenTab({
     for (const s of (upcomingSessions || [])) {
       if (s.patient_id !== patient.id) continue;
       if (s.status === "cancelled" || s.status === "charged") continue;
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (iso > today) continue;
       if (!bestIso || iso > bestIso || (iso === bestIso && (s.time || "") > (bestRow?.time || ""))) {
         bestIso = iso;
@@ -543,7 +543,7 @@ export function ResumenTab({
         let daysSince: number | null = null;
         let daysUntilDue: number | null = null;
         if (lastTutor) {
-          const lastMs = new Date(shortDateToISO(lastTutor.date) + "T00:00:00").getTime();
+          const lastMs = new Date(rowISO(lastTutor) + "T00:00:00").getTime();
           daysSince = Math.round((todayMs - lastMs) / DAY_MS);
           daysUntilDue = (patient.tutor_frequency * 7) - daysSince;
         }

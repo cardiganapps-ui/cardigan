@@ -170,6 +170,50 @@ export function parseRowDate(
   return parseShortDate(row.date, anchor);
 }
 
+/* Rows are replaced, not mutated, when they change, so the resolved date
+   can be remembered per row. Lists sort thousands of rows by it. */
+const isoCache = new WeakMap<object, { date: DatedRow["date"]; created: string | null | undefined; iso: string }>();
+
+function cachedISO(row: DatedRow, resolve: () => string): string {
+  const hit = isoCache.get(row);
+  if (hit && hit.date === row.date && hit.created === row.created_at) return hit.iso;
+  const iso = resolve();
+  isoCache.set(row, { date: row.date, created: row.created_at, iso });
+  return iso;
+}
+
+export interface DatedRow { date?: string | null; created_at?: string | null }
+
+/**
+ * The full date of a stored session, as "YYYY-MM-DD".
+ *
+ * Use this for every stored row. `shortDateToISO(row.date)` guesses the
+ * year from today, so from late December a March row reads as NEXT March:
+ * it left the yearly totals, showed up under "Próximas" and matched
+ * "future" filters (2026-12-25, 98 real payments missing from "Este año").
+ */
+export function rowISO(row: DatedRow): string {
+  if (!row.date) return todayISO();
+  return cachedISO(row, () => toISODate(parseRowDate(row as DatedRow & { date: string })));
+}
+
+/**
+ * Same, for payments and expenses. Money is recorded when it moves or
+ * later, never months ahead, so a date typed in December for March is the
+ * March that already happened, however long ago that was.
+ */
+const MONEY_AHEAD_DAYS = 45;
+export function moneyRowISO(row: DatedRow): string {
+  if (!row.date) return todayISO();
+  return cachedISO(row, () => {
+    const d = parseRowDate(row as DatedRow & { date: string });
+    const made = row.created_at ? new Date(row.created_at) : new Date();
+    const limit = (isNaN(made.getTime()) ? new Date() : made).getTime() + MONEY_AHEAD_DAYS * 86_400_000;
+    if (d.getTime() > limit) d.setFullYear(d.getFullYear() - 1);
+    return toISODate(d);
+  });
+}
+
 export function parseLocalDate(str: string): Date {
   const [y, m, d] = str.split("-");
   return new Date(+y, +m - 1, +d);

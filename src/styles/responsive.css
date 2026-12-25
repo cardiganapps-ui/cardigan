@@ -374,28 +374,15 @@
   .icon-btn { min-width: 36px; min-height: 36px; }
   .btn { height: 42px; font-size: 14px; }
   .search-bar { height: 38px; }
-  .fab { width: 48px; height: 48px; bottom: 24px; right: 24px; }
   .fab-action { min-height: 38px; }
   .chip { min-height: 30px; }
   .cal-day { min-height: 40px; }
   .month-cell { min-height: 36px; }
   .month-nav-btn { min-width: 36px; min-height: 36px; }
 
-  /* Softened secondary FAB on true desktop — primary affordance is
-     "+ Nuevo" in the topbar. iPad (pointer: coarse) keeps the teal
-     gradient from the mobile default so it reads like the iPhone FAB. */
-  .fab {
-    background: var(--cream-dark);
-    color: var(--charcoal);
-    box-shadow: var(--shadow-sm);
-  }
-  .fab:hover {
-    filter: brightness(1.06);
-    box-shadow:
-      0 12px 32px -4px rgba(91,155,175,0.6),
-      0 4px 14px rgba(46,46,46,0.14),
-      inset 0 1px 0 rgba(255,255,255,0.35);
-  }
+  /* The topbar's "+ Nuevo" has the same menu; one add button is enough.
+     iPad (pointer: coarse) keeps the floating one. */
+  .fab { display: none; }
 }
 
 /* ── CURSOR + TRANSITIONS (pointer devices) ── */

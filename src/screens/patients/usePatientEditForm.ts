@@ -113,6 +113,8 @@ export function usePatientEditForm(deps: UsePatientEditFormDeps) {
     setEditName(p.name);
     setEditIsMinor(!!p.parent);
     setEditParent(p.parent || "");
+    // Without this the select opens empty and saving any other edit wipes it.
+    setEditTutorFrequency(p.tutor_frequency ? String(p.tutor_frequency) : "");
     setEditRate(String(p.rate));
     setEditOpeningAmount(p.opening_balance ? String(Math.abs(p.opening_balance)) : "");
     setEditOpeningDir((p.opening_balance || 0) < 0 ? "credit" : "owes");

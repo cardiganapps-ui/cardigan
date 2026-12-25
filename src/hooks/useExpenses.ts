@@ -25,7 +25,7 @@ import type { TablesInsert, TablesUpdate } from "../types/db";
 import type { ExpenseRow, RecurringExpenseRow } from "../types/rows";
 import { restoreRows } from "../lib/optimistic";
 import { computeRecurringExpenseRows } from "../utils/recurrence";
-import { shortDateToISO } from "../utils/dates";
+import { moneyRowISO } from "../utils/dates";
 import { enqueue, registerHandler, onReplay } from "../lib/mutationQueue";
 
 // ── Domain row types ────────────────────────────────────────────────
@@ -241,7 +241,7 @@ export function createExpenseActions({
     // app load generates a second July row, double-billing the
     // therapist. Date is canonical; period derives from it.
     if (prev.recurring_id && next.date !== prev.date) {
-      const newIso = shortDateToISO(next.date);
+      const newIso = moneyRowISO(next);
       if (newIso) {
         const [y, m] = newIso.split("-").map(Number);
         if (y && m) { next.period_year = y; next.period_month = m; }

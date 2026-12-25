@@ -28,7 +28,7 @@
 // production Vite build resolves .js → .ts (verified), so the targeted
 // disables below are safe.
 // eslint-disable-next-line no-restricted-syntax -- NodeNext consumer requires the extension
-import { SHORT_MONTHS, formatShortDate, parseShortDate, getInitials } from "./dates.js";
+import { SHORT_MONTHS, formatShortDate, parseShortDate, getInitials, moneyRowISO, toISODate } from "./dates.js";
 // eslint-disable-next-line no-restricted-syntax -- NodeNext consumer requires the extension
 import { enrichPatientsWithBalance, sessionCountsTowardBalance } from "./accounting.js";
 // eslint-disable-next-line no-restricted-syntax -- NodeNext consumer requires the extension
@@ -310,13 +310,14 @@ export function buildWidgetSnapshot({
     if (p.amountDue > 0) owingPatients++;
   }
 
-  // Current-month payments: created_at bucketed in the user's tz,
-  // legacy rows without created_at fall back to the short-date month
-  // (mirrors Home.tsx::currentMonthPayments).
+  // Current-month payments by payment date, like Home and Finanzas.
+  // Rows missing the date or created_at fall back to the one they have.
   let collectedMonth = 0;
   for (const p of allPayments) {
     let inMonth = false;
-    if (p.created_at) {
+    if (p.date && p.created_at) {
+      inMonth = moneyRowISO(p).startsWith(toISODate(userNow).slice(0, 7));
+    } else if (p.created_at) {
       const d = toTimezone(new Date(p.created_at), tz);
       inMonth = d.getFullYear() === userNow.getFullYear() && d.getMonth() === userNow.getMonth();
     } else if (p.date) {

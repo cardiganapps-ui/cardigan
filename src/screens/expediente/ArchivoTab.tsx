@@ -108,21 +108,20 @@ export function ArchivoTab({
       {pDocuments.length > 0 && (
         <div style={{ display:"flex", gap:6, marginBottom:12, flexWrap:"wrap" }}>
           <select value={docSort} onChange={e => setDocSort(e.target.value)}
-            style={{ flex:1, minWidth:0, fontSize:11, fontWeight:600, fontFamily:"var(--font)", padding:"6px 8px", borderRadius:"var(--radius)", border:"1px solid var(--border)", background:"var(--white)", color:"var(--charcoal-md)", cursor:"pointer" }}>
+            className="filter-select" style={{ flex:1 }}>
             <option value="newest">{t("docs.newest")}</option>
             <option value="oldest">{t("docs.oldest")}</option>
             <option value="name">{t("docs.nameAZ")}</option>
           </select>
-          <div style={{ display:"flex", gap:4 }}>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
             {[
               { k:"all", l:t("docs.allTypes") },
               { k:"image", l:t("docs.image") },
               { k:"pdf", l:t("docs.pdf") },
               { k:"doc", l:t("docs.word") },
             ].map(f => (
-              <button key={f.k} onClick={() => setDocFilter(f.k)}
-                style={{ padding:"5px 10px", fontSize:10, fontWeight:600, borderRadius:"var(--radius-pill)", border:"none", cursor:"pointer", fontFamily:"var(--font)",
-                  background: docFilter === f.k ? "var(--teal)" : "var(--cream)", color: docFilter === f.k ? "white" : "var(--charcoal-md)" }}>
+              <button key={f.k} type="button" aria-pressed={docFilter === f.k} onClick={() => setDocFilter(f.k)}
+                className={`filter-pill ${docFilter === f.k ? "is-active" : ""}`}>
                 {f.l}
               </button>
             ))}

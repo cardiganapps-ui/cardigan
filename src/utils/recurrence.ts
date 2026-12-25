@@ -14,7 +14,7 @@ import {
   RECURRENCE_FREQUENCY, RECURRENCE_STRIDE_DAYS, DEFAULT_RECURRENCE_FREQUENCY,
 } from "../data/constants";
 import { isTutorSession, isInterviewSession } from "./sessions";
-import { formatShortDate, parseLocalDate, parseShortDate, shortDateToISO, toISODate } from "./dates";
+import { formatShortDate, parseLocalDate, parseRowDate, shortDateToISO, toISODate } from "./dates";
 
 /* ── Structural types for the rows these pure helpers walk ── */
 export interface RecPatient {
@@ -249,7 +249,7 @@ export function computeAutoExtendRows({ patient, allPSess, today, threshold, ext
   scheduledRegular.forEach(s => {
     const k = `${s.day}|${s.time}`;
     if (!schedMap.has(k)) return;
-    const d = parseShortDate(s.date);
+    const d = parseRowDate(s);
     const cur = latestPerSlot.get(k);
     if (!cur || d > cur) latestPerSlot.set(k, d);
   });

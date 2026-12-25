@@ -571,8 +571,8 @@ function AuthForm({ mode, setMode, onSignIn, onSignUp, onProvider, onMagicLink, 
         </div>
         {mode !== "reset" && (
           <div className="input-group">
-            <label className="input-label">{t("auth.enterPassword")}</label>
-            <PasswordInput placeholder={t("auth.passwordPlaceholder")} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} />
+            <label className="input-label">{t(mode === "signup" ? "auth.newPassword" : "auth.enterPassword")}</label>
+            <PasswordInput placeholder={t(mode === "signup" ? "auth.newPasswordPlaceholder" : "auth.passwordPlaceholder")} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} />
           </div>
         )}
         {mode === "signup" && (

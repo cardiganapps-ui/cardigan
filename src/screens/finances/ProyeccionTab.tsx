@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { getClientColor } from "../../data/seedData";
 import { IconTrendingUp } from "../../components/Icons";
-import { shortDateToISO, todayISO } from "../../utils/dates";
+import { rowISO, todayISO } from "../../utils/dates";
 import { formatMXN } from "../../utils/format";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Avatar } from "../../components/Avatar";
@@ -53,7 +53,7 @@ export function ProyeccionTab({ sessions, patients }: { sessions: Row[]; patient
       // Don't project sessions belonging to potentials/discarded — see
       // projectablePatientIds above.
       if (s.patient_id && !projectablePatientIds.has(s.patient_id)) return false;
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       return iso >= today && iso <= cutoff;
     }),
     [sessions, today, cutoff, projectablePatientIds]
@@ -63,7 +63,7 @@ export function ProyeccionTab({ sessions, patients }: { sessions: Row[]; patient
   const { histRate, totalResolved, totalCancelled } = useMemo(() => {
     let resolved = 0, cancelled = 0;
     for (const s of sessions) {
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (iso >= today) continue; // only past sessions
       if (s.status === "completed" || s.status === "charged") resolved++;
       else if (s.status === "cancelled") { resolved++; cancelled++; }
@@ -177,7 +177,8 @@ export function ProyeccionTab({ sessions, patients }: { sessions: Row[]; patient
           aria-label={t("finances.forecastAssumption")}
           aria-valuemin={0} aria-valuemax={50} aria-valuenow={displayPct}
           aria-valuetext={`${displayPct}%`}
-          style={{ width:"100%", accentColor:"var(--teal)", marginBottom:8 }}
+          className="range"
+          style={{ "--fill": `${displayPct * 2}%`, marginBottom:8 } as React.CSSProperties}
         />
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
           <span style={{ fontSize:"var(--text-xs)", color:"var(--charcoal-xl)" }}>

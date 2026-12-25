@@ -1,8 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   SHORT_MONTHS, formatShortDate, formatShortDateWithYear, normalizeShortDate,
   shortDateToISO, isoToShortDate, isoToShortDateWithYear,
-  toISODate, parseShortDate, parseLocalDate, getInitials, formatCurrency,
+  toISODate, parseShortDate, parseLocalDate, getInitials, formatCurrency, rowISO, moneyRowISO,
 } from "../dates";
 
 describe("formatShortDate", () => {
@@ -204,3 +204,56 @@ describe("display-language layer (English UI)", () => {
     }
   });
 });
+
+/* Stored dates have no year. Read from late December, a March row used to
+   resolve to NEXT March and leave "Este año" (98 real payments, 2026-12-25). */
+describe("rowISO / moneyRowISO", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const at = (iso: string) => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
+
+  it("keeps old rows in the year they were recorded", () => {
+    at("2026-12-25T18:00:00Z");
+    const row = { date: "10-Mar", created_at: "2026-03-10T15:00:00Z" };
+    expect(shortDateToISO(row.date)).toBe("2027-03-10"); // the trap
+    expect(rowISO(row)).toBe("2026-03-10");
+    expect(moneyRowISO(row)).toBe("2026-03-10");
+  });
+
+  it("resolves dates across New Year from either side", () => {
+    at("2027-01-05T18:00:00Z");
+    expect(moneyRowISO({ date: "30-Dic", created_at: "2027-01-02T15:00:00Z" })).toBe("2026-12-30");
+    expect(rowISO({ date: "8-Ene", created_at: "2026-12-20T15:00:00Z" })).toBe("2027-01-08");
+  });
+
+  it("reads money typed in long after the fact as past, but sessions as upcoming", () => {
+    at("2026-12-25T18:00:00Z");
+    const row = { date: "10-Mar", created_at: "2026-12-20T15:00:00Z" };
+    expect(moneyRowISO({ ...row })).toBe("2026-03-10");
+    expect(rowISO({ ...row })).toBe("2027-03-10");
+  });
+
+  it("allows a payment dated a few weeks ahead", () => {
+    at("2026-12-25T18:00:00Z");
+    expect(moneyRowISO({ date: "5-Ene", created_at: "2026-12-24T15:00:00Z" })).toBe("2027-01-05");
+  });
+
+  it("follows an edit made to the same row object", () => {
+    at("2026-12-25T18:00:00Z");
+    const row = { date: "10-Mar", created_at: "2026-03-10T15:00:00Z" };
+    rowISO(row);
+    row.date = "11-Mar";
+    expect(rowISO(row)).toBe("2026-03-11");
+  });
+
+  it("survives rows without created_at or date", () => {
+    at("2026-12-25T18:00:00Z");
+    expect(rowISO({ date: "20-Dic" })).toBe("2026-12-20");
+    expect(moneyRowISO({ date: "20-Dic", created_at: "nonsense" })).toBe("2026-12-20");
+    expect(rowISO({ date: null })).toBe(todayFallback());
+  });
+});
+
+function todayFallback() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { supabase } from "../../supabaseClient";
 import { useT } from "../../i18n/index";
 import { useCardigan } from "../../context/CardiganContext";
-import { shortDateToISO, formatShortDateWithYear, displayShortDate } from "../../utils/dates";
+import { rowISO, formatShortDateWithYear, displayShortDate } from "../../utils/dates";
 import { sessionCountsTowardBalance } from "../../utils/accounting";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import {
@@ -69,7 +69,7 @@ function sameDay(a: Date, b: Date) {
       && a.getDate() === b.getDate();
 }
 function sessionStartMs(s: Row) {
-  const iso = shortDateToISO(s.date);
+  const iso = rowISO(s);
   if (!iso) return 0;
   return new Date(`${iso}T${(s.time || "00:00")}:00`).getTime();
 }
@@ -177,7 +177,7 @@ export function PatientAgenda({ data }: PatientAgendaProps) {
     const out: Array<{ key: string; when: Date; items: Row[] }> = [];
     let currentKey: string | null = null;
     for (const s of upcoming) {
-      const iso = shortDateToISO(s.date);
+      const iso = rowISO(s);
       if (!iso) continue;
       const ymKey = iso.slice(0, 7);
       if (ymKey !== currentKey) {
@@ -307,7 +307,7 @@ export function PatientAgenda({ data }: PatientAgendaProps) {
         open={!!cancelTarget}
         title={cancelTarget
           ? t("patientHome.cancelDialogTitle", {
-              date: displayShortDate(formatShortDateWithYear(new Date(shortDateToISO(cancelTarget.date) + "T12:00:00"))),
+              date: displayShortDate(formatShortDateWithYear(new Date(rowISO(cancelTarget) + "T12:00:00"))),
             })
           : ""}
         body={t("patientHome.cancelDialogBody", { name: therapistDisplayName })}
@@ -346,7 +346,7 @@ function SessionRow({ s, pending, onTap, t }: { s: Row; pending: Row | null; onT
   const ModalityIcon = MODALITY_ICON[s.modality] || IconUsers;
   const modalityColor = MODALITY_COLOR[s.modality] || "var(--teal-dark)";
   const modalityLabel = MODALITY_LABEL[s.modality] || MODALITY_LABEL.presencial;
-  const iso = shortDateToISO(s.date);
+  const iso = rowISO(s);
   const sessionDate = iso ? new Date(iso + "T12:00:00") : null;
   const today = startOfDay(new Date());
   const dayName = sessionDate ? DAY_LONG[sessionDate.getDay()] : "";
@@ -495,7 +495,7 @@ function SessionManageSheet({ session, pending, withdrawing, onClose, onReschedu
   const ModalityIcon = MODALITY_ICON[session.modality] || IconUsers;
   const modalityColor = MODALITY_COLOR[session.modality] || "var(--teal-dark)";
   const modalityLabel = MODALITY_LABEL[session.modality] || MODALITY_LABEL.presencial;
-  const iso = shortDateToISO(session.date);
+  const iso = rowISO(session);
   const sessionDate = iso ? new Date(iso + "T12:00:00") : null;
   const dayName = sessionDate ? DAY_LONG[sessionDate.getDay()] : "";
   const dateLine = sessionDate

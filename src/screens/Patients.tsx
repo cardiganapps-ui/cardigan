@@ -4,7 +4,7 @@ import { DAY_ORDER } from "../data/seedData";
 import { IconX, IconUsers, IconTrash, IconPlus, IconEdit, IconDollar } from "../components/Icons";
 import { SwipeRevealRow } from "../components/SwipeRevealRow";
 import ContextMenu, { useContextMenu } from "../components/ContextMenu";
-import { shortDateToISO, parseLocalDate, displayDayName } from "../utils/dates";
+import { rowISO, parseLocalDate, displayDayName } from "../utils/dates";
 import { formatPhoneMX, phoneDigits } from "../utils/contact";
 import { useEscape } from "../hooks/useEscape";
 import { useFocusTrap } from "../hooks/useFocusTrap";
@@ -610,7 +610,7 @@ export function Patients() {
                     {isFinalizingPatient && (() => {
                       const cutoff = parseLocalDate(finishDate);
                       const sessionsToRemove = upcomingSessions.filter((s: Row) =>
-                        s.patient_id === selected.id && s.status === "scheduled" && new Date(shortDateToISO(s.date)) > cutoff
+                        s.patient_id === selected.id && s.status === "scheduled" && new Date(rowISO(s)) > cutoff
                       ).length;
                       return (
                         <div style={{ background:"var(--amber-bg)", borderRadius:"var(--radius)", padding:"14px", marginBottom:14 }}>

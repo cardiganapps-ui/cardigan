@@ -116,5 +116,7 @@ export function formatDate(
   // Strip the trailing period es-MX appends to short month names
   // ("30 may." → "30 may"). Keeps display tight; the period adds no
   // information and clashes with how amounts/badges sit beside dates.
-  return d.toLocaleDateString(_displayLocale, opts).replace(/\.(?=,|$|\s)/g, "");
+  // "p.m." keeps its period: there it is part of the word.
+  return d.toLocaleDateString(_displayLocale, opts)
+    .replace(/(\s[ap]\.\s?m\.)|\.(?=,|$|\s)/g, (_m, meridiem?: string) => meridiem ?? "");
 }

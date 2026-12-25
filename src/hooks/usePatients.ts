@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { supabase } from "../supabaseClient";
 import { DAY_ORDER } from "../data/seedData";
-import { getInitials, shortDateToISO, todayISO } from "../utils/dates";
+import { getInitials, rowISO, todayISO } from "../utils/dates";
 import { recalcPatientCounters } from "../utils/patients";
 import type { TablesInsert, TablesUpdate } from "../types/db";
 import type { Json } from "../types/supabase";
@@ -636,7 +636,7 @@ export function createPatientActions(
         s.patient_id === id
         && s.session_type === SESSION_TYPE.INTERVIEW
         && s.status === SESSION_STATUS.SCHEDULED
-        && shortDateToISO(s.date) >= today
+        && rowISO(s) >= today
       )
       .map(s => s.id);
 

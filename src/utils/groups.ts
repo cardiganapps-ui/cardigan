@@ -12,7 +12,7 @@
 
 import { SESSION_STATUS } from "../data/constants";
 import { sessionCountsTowardBalance, type BalanceSession } from "./accounting";
-import { parseShortDate } from "./dates";
+import { rowISO } from "./dates";
 
 export interface GroupLike { id: string }
 export interface GroupRow extends GroupLike { name?: string | null }
@@ -104,9 +104,10 @@ export function groupOccurrences(group: GroupLike, sessions: GroupSession[] | nu
     count: o.attendees.length,
   }));
   occs.sort((a, b) => {
-    const da = parseShortDate(a.date).getTime();
-    const db = parseShortDate(b.date).getTime();
-    if (da !== db) return db - da;
+    // The attendee rows carry the created_at that settles the year.
+    const da = rowISO(a.attendees[0]);
+    const db = rowISO(b.attendees[0]);
+    if (da !== db) return db.localeCompare(da);
     return (b.time || "").localeCompare(a.time || "");
   });
   return occs;

@@ -106,17 +106,10 @@ export function PatientListView({
             is meaningless pre-engagement). */}
         {!isPotentialView && onToggleSort && (
           <button type="button"
-            className="btn-tap"
+            className="filter-pill"
             onClick={onToggleSort}
             aria-label={t("patients.sortToggleAria")}
-            style={{
-              display:"inline-flex", alignItems:"center", gap:4,
-              padding:"5px 11px", borderRadius:"var(--radius-pill)",
-              border:"1px solid var(--border)", background:"var(--white)",
-              color:"var(--charcoal-md)", fontSize:11, fontWeight:700,
-              fontFamily:"var(--font)", cursor:"pointer",
-              WebkitTapHighlightColor:"transparent",
-            }}>
+          >
             {t("patients.sortLabel")}: {sortKey === "debt" ? t("patients.sortDebt") : t("patients.sortName")}
           </button>
         )}
