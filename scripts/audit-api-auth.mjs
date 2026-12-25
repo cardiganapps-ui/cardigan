@@ -40,6 +40,7 @@ const ALLOWED_NO_AUTH = new Set([
   "stripe-webhook.ts",          // Stripe delivery callback; HMAC verified via STRIPE_WEBHOOK_SECRET
   "patient-invite-preview.ts",  // anonymous invite metadata read; token IS the credential, leaks only therapist's name+profession (no patient PII)
   "r/[token].ts",               // email-link reschedule landing page; token IS the credential, single-use, cleared on apply
+  "email-baja.ts",              // unsubscribe link from an email; HMAC of the account id IS the credential, and all it can do is stop marketing email
   "session-request-respond-token.ts", // confirm-page POST handler for the token landing; token IS the credential, single-use
 ]);
 

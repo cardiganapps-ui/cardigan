@@ -52,8 +52,8 @@ function esc(s: string): string {
 export function firstNameFrom(fullName: string | null | undefined): string {
   const words = (fullName || "").trim().split(/\s+/)
     .filter((w) => w && !/^(dra?|lic|licda|psic|psicóloga?|psicologa|psicologo|mtr[oa]|mtra|ing|nut|prof|profa|lnc?a?)\.?$/i.test(w));
-  const w = (words[0] || "").replace(/[^\p{L}'-]/gu, "");
-  if (w.length < 2) return "";
+  const w = words.map((x) => x.replace(/[^\p{L}'-]/gu, "")).find((x) => x.length > 1);
+  if (!w) return "";
   // Keep names people wrote with care ("DeAnna"); fix shouting and lowercase.
   if (w === w.toUpperCase() || w === w.toLowerCase()) {
     return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();

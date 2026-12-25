@@ -78,7 +78,7 @@ describe("the name", () => {
     expect(knitWord("SOFÍA")).toHaveLength(9);
     expect(knitWord("Íñigo")![0]).toContain("1");
     expect(knitWord("Alejandra")![0].length).toBeLessThanOrEqual(59);
-    expect(knitWord("Maximiliano")).toBeNull();
+    expect(knitWord("Guadalupe-Ana")).toBeNull();
     expect(knitWord("李")).toBeNull();
   });
 });
