@@ -42,6 +42,13 @@ export interface AdminAccount {
   lastActiveAt?: string | null;
   lastSignInAt?: string | null;
   emailConfirmed?: boolean;
+  /** Days the app was used in the last 30. */
+  daysUsed30?: number;
+  /** Days used in each of the last 8 weeks, oldest first. */
+  usedWeeks?: number[];
+  patientsActive?: number;
+  /** Sessions that took place in the last 30 days. */
+  sessions30?: number;
   /** null for patient logins, or when activity could not be loaded. */
   status?: UserStatus | null;
 }
@@ -53,7 +60,7 @@ export async function fetchAllAccounts() {
   // one. Promise.allSettled keeps the partial-failure semantics
   // (panel still renders if subscriptions read fails, etc.).
   const [pRes, profRes, subRes, actRes] = await Promise.allSettled([
-    supabase.from("patients").select("user_id, name, created_at").order("created_at"),
+    supabase.from("patients").select("user_id, created_at").order("created_at"),
     supabase.rpc("get_user_profiles"),
     supabase.from("user_subscriptions")
       .select("user_id, status, current_period_end, cancel_at_period_end, cancel_at, comp_granted, comp_granted_at, comp_reason, referral_rewards_count, default_payment_method, trial_extension_days"),
@@ -195,10 +202,14 @@ export async function fetchAllAccounts() {
   // (the UI shows "—") rather than calling a busy user inactive.
   if (actRes.status === "fulfilled") {
     for (const acct of accounts.values()) {
-      const a = actRes.value[acct.userId];
+      const a = actRes.value.users?.[acct.userId];
       acct.lastActiveAt = a?.lastActiveAt || null;
       acct.lastSignInAt = a?.lastSignInAt || null;
       acct.emailConfirmed = a ? !!a.emailConfirmed : undefined;
+      acct.daysUsed30 = a?.daysUsed30;
+      acct.usedWeeks = a?.usedWeeks;
+      acct.patientsActive = a?.patientsActive;
+      acct.sessions30 = a?.sessions30;
       acct.status = userStatus(acct, now);
     }
   } else {
@@ -215,8 +226,25 @@ async function adminGet(path: string) {
   return j;
 }
 
-export async function fetchUserActivity(): Promise<Record<string, Row>> {
-  return (await adminGet("/api/admin-user-activity")).users || {};
+export interface AdminActivity {
+  /** false until migration 088 is live: dates come from sign-ins and
+      saved data, so someone who only looks at the app is missed. */
+  exact: boolean;
+  users: Record<string, Row>;
+  daily: { day: string; users: number; sessions: number; signups: number }[];
+}
+
+/* The overview needs both the account list and the daily totals, which
+   come from one endpoint. Share the request between them. */
+let activityRequest: { at: number; promise: Promise<AdminActivity> } | null = null;
+export function fetchUserActivity(): Promise<AdminActivity> {
+  if (activityRequest && Date.now() - activityRequest.at < 10_000) return activityRequest.promise;
+  const promise = adminGet("/api/admin-user-activity") as Promise<AdminActivity>;
+  const request = { at: Date.now(), promise };
+  activityRequest = request;
+  // A failure must not be served to the next caller.
+  promise.catch(() => { if (activityRequest === request) activityRequest = null; });
+  return promise;
 }
 
 /* Reminders, daily jobs, email delivery and switches for Admin → Salud. */
@@ -435,29 +463,6 @@ export async function toggleInfluencerCode(id: string, active: boolean) {
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || "Toggle failed");
   return j;
-}
-
-/**
- * Pulls the headline numbers for the AdminPanel "Métricas" tab. Both
- * RPCs are admin-gated server-side via is_admin(); a non-admin caller
- * gets a thrown error.
- *
- * Returned shape:
- *   { overview: {...counts and sums...}, daily: [{ day, signups, active_users, ... }] }
- */
-export async function fetchAdminAnalytics({ days = 30 }: { days?: number } = {}) {
-  const [ovRes, dailyRes, sourcesRes] = await Promise.all([
-    supabase.rpc("admin_analytics_overview"),
-    supabase.rpc("admin_analytics_daily", { days }),
-    fetchSignupSources(),
-  ]);
-  if (ovRes.error) throw ovRes.error;
-  if (dailyRes.error) throw dailyRes.error;
-  return {
-    overview: ovRes.data,
-    daily: dailyRes.data || [],
-    signupSources: sourcesRes,
-  };
 }
 
 /* Acquisition source breakdown across ALL signups that completed

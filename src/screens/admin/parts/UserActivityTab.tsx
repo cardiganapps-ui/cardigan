@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useAuditLabel } from "./auditLabels";
 import { AdminEmpty } from "./AdminEmpty";
+import { relativeDays } from "../../../utils/adminActivity";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed profile/subscription/audit rows
 type Row = any;
@@ -8,25 +9,6 @@ type Row = any;
 function fmtDateTime(iso?: string | null) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
-}
-
-function fmtRelative(iso?: string | null) {
-  if (!iso) return "—";
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return "—";
-  const diff = Date.now() - t;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "ahora";
-  if (mins < 60) return `hace ${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `hace ${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days === 1) return "ayer";
-  if (days < 30) return `hace ${days}d`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `hace ${months}mo`;
-  const years = Math.floor(days / 365);
-  return `hace ${years}a`;
 }
 
 /* ── UserActivityTab ────────────────────────────────────────────────────
@@ -62,7 +44,7 @@ export function UserActivityTab({ profile, subscription, privacy, audit }: {
       out.push({
         kind: "lifecycle",
         at: profile.last_sign_in_at,
-        label: "Último acceso",
+        label: "Último ingreso con contraseña o enlace",
       });
     }
     if (subscription?.created_at) {
@@ -132,7 +114,7 @@ export function UserActivityTab({ profile, subscription, privacy, audit }: {
   return (
     <div>
       {events.map((e: Row, i: number) => (
-        <div key={e.id || `${e.kind}:${e.at}:${i}`} className="admin-activity-row">
+        <div key={e.id || `${e.kind}:${e.at}:${i}`} className="admin-activity-row admin-activity-row--wrap">
           <span
             className="admin-activity-row-icon"
             style={{
@@ -158,7 +140,7 @@ export function UserActivityTab({ profile, subscription, privacy, audit }: {
             )}
           </span>
           <span className="admin-activity-row-time" title={fmtDateTime(e.at)}>
-            {fmtRelative(e.at)}
+            {relativeDays(e.at)}
           </span>
         </div>
       ))}

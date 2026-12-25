@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { fetchAdminAnalytics, fetchAuditLog, fetchRevenueOverview } from "../../hooks/useCardiganData";
+import { fetchAuditLog, fetchRevenueOverview } from "../../hooks/useCardiganData";
 import { StatCard } from "./parts/StatCard";
 import { DailyBars } from "./parts/DailyBars";
 import { useAdminQuery } from "./useAdminQuery";
@@ -10,8 +10,9 @@ import { AdminKPIGrid } from "./parts/AdminKPIGrid";
 import { AdminEmpty } from "./parts/AdminEmpty";
 import { AdminTable } from "./parts/AdminTable";
 import { StatusBadge } from "./parts/AccountBadge";
-import { fetchAllAccounts } from "../../lib/adminApi";
-import type { AdminAccount } from "../../lib/adminApi";
+import { fetchAllAccounts, fetchUserActivity } from "../../lib/adminApi";
+import type { AdminAccount, AdminActivity } from "../../lib/adminApi";
+import { shortDay } from "./parts/usageText";
 import { buildCohorts, countByStatus, pickContactList, relativeDays } from "../../utils/adminActivity";
 import type { CohortRow } from "../../utils/adminActivity";
 import { MONETIZATION_ENABLED } from "../../config/monetization";
@@ -67,15 +68,22 @@ export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
   const auditLabel = useAuditLabel();
 
   const fetcher = useCallback(() => Promise.all([
-    fetchAdminAnalytics({ days: 30 }),
-    fetchRevenueOverview().catch(() => null),
-    fetchAuditLog({ limit: 20 }).catch(() => []),
-  ]).then(([analytics, revenue, recent]) => ({ analytics, revenue, recent })), []);
+    MONETIZATION_ENABLED ? fetchRevenueOverview().catch(() => null) : null,
+    fetchAuditLog({ limit: 20 }),
+  ]).then(([revenue, recent]) => ({ revenue, recent })), []);
   const { data, loading, error } = useAdminQuery("overview", fetcher);
 
   // Same cache key as Usuarios, so opening either warms the other.
   const usersQuery = useAdminQuery("users:all", fetchAllAccounts);
-  const accounts: AdminAccount[] = usersQuery.data || [];
+  // The admin's own use isn't traction, so it stays out of every figure.
+  const accounts: AdminAccount[] = (usersQuery.data || []).filter((a: AdminAccount) => a.userId !== currentAdminId);
+  const activityQuery = useAdminQuery("activity", fetchUserActivity);
+  const activity: AdminActivity | undefined = activityQuery.data;
+  const daily = activity?.daily || [];
+  const points = (field: "users" | "sessions" | "signups") => daily.map((d) => ({ key: d.day, label: shortDay(d.day), value: d[field] }));
+  const sum = (field: "patientsActive" | "sessions30") => accounts.reduce((n, a) => n + (a[field] || 0), 0);
+  const signups30 = daily.reduce((n, d) => n + d.signups, 0);
+  const avgUsers = daily.length ? daily.reduce((n, d) => n + d.users, 0) / daily.length : 0;
   const usersLoading = usersQuery.loading && !usersQuery.data;
   // Statuses are absent (not zero) when the activity read failed.
   const hasStatus = accounts.some((a) => a.status);
@@ -87,8 +95,6 @@ export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
   const initialLoading = loading && !data;
   const hasError = !!error && !data;
 
-  const ov = data?.analytics?.overview || {};
-  const daily = data?.analytics?.daily || [];
   const mrrCents = data?.revenue?.mrr_estimate_cents || 0;
   const activeSubs = data?.revenue?.active_subs || 0;
   const recent = data?.recent || [];
@@ -98,24 +104,24 @@ export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
       title={t("admin.overview.title")}
       subtitle={t("admin.overview.subtitle")}
     >
-      <AdminKPIGrid loading={initialLoading || usersLoading} loadingCount={6}>
+      <AdminKPIGrid loading={usersLoading} loadingCount={6}>
         <StatCard
           label="Usuarios"
-          value={ov.users_total ?? 0}
-          sub={`${ov.users_signups_30d ?? 0} ${ov.users_signups_30d === 1 ? "alta" : "altas"} en 30 días`}
+          value={accounts.length}
+          sub={daily.length ? `${signups30} ${signups30 === 1 ? "alta" : "altas"} en 30 días` : "sin contar tu cuenta"}
           onClick={() => onJump?.("users")}
         />
         <StatCard
           label="Activos"
           value={stat(byStatus.active)}
-          sub="con actividad en 14 días"
+          sub="entraron en los últimos 14 días"
           accent="teal-dark"
           onClick={() => onJump?.("users", "active")}
         />
         <StatCard
           label="En riesgo"
           value={stat(byStatus.at_risk)}
-          sub="15 a 30 días sin actividad"
+          sub="15 a 30 días sin entrar"
           onClick={() => onJump?.("users", "at_risk")}
         />
         <StatCard
@@ -132,16 +138,38 @@ export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
           onClick={() => onJump?.("revenue")}
         />}
         <StatCard
-          label="Sesiones"
-          value={ov.sessions_total ?? 0}
-          sub={`${ov.sessions_30d ?? 0} en 30 días`}
+          label="Sesiones dadas"
+          value={hasStatus ? sum("sessions30").toLocaleString("es-MX") : "—"}
+          sub="en 30 días"
         />
         <StatCard
-          label="Pacientes"
-          value={ov.patients_total ?? 0}
-          sub={`${ov.push_subscriptions ?? 0} con push`}
+          label="Pacientes activos"
+          value={hasStatus ? sum("patientsActive").toLocaleString("es-MX") : "—"}
+          sub="entre todos los usuarios"
         />
       </AdminKPIGrid>
+
+      <AdminPage.Section title={t("admin.overview.sectionDaily")} padded>
+        {activityQuery.loading && !activity ? (
+          <div className="admin-charts" role="status" aria-busy="true">
+            {[0, 1, 2].map((i) => <span key={i} className="sk-bar" style={{ display: "block", height: 110 }} />)}
+          </div>
+        ) : !activity ? (
+          <AdminEmpty title="No se pudo leer la actividad" body="Recarga la página para intentarlo de nuevo." />
+        ) : (
+          <>
+            <div className="admin-charts">
+              <DailyBars points={points("users")} label="Personas que entraron" unit={["persona", "personas"]}
+                total={`${avgUsers.toLocaleString("es-MX", { maximumFractionDigits: 1 })} al día en promedio`} />
+              <DailyBars points={points("sessions")} label="Sesiones dadas" unit={["sesión", "sesiones"]} />
+              <DailyBars points={points("signups")} label="Altas" unit={["alta", "altas"]} color="var(--admin-success)" />
+            </div>
+            <p className="admin-note">
+              Sin contar tu cuenta.{activity.exact ? "" : " Fechas aproximadas: por ahora solo cuentan los días en que alguien guardó algo o escribió su contraseña."}
+            </p>
+          </>
+        )}
+      </AdminPage.Section>
 
       <AdminPage.Section title="A quién escribirle">
         {usersLoading ? (
@@ -166,7 +194,7 @@ export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
                 <span className="admin-contact-row-sub">
                   {a.status === "not_activated"
                     ? `Alta ${relativeDays(a.firstSeen)}, sin pacientes`
-                    : `${a.patientCount} ${a.patientCount === 1 ? "paciente" : "pacientes"}, última actividad ${relativeDays(a.lastActiveAt)}`}
+                    : `${a.patientsActive ?? a.patientCount} ${(a.patientsActive ?? a.patientCount) === 1 ? "paciente activo" : "pacientes activos"}, última vez ${relativeDays(a.lastActiveAt)}`}
                 </span>
               </span>
               <StatusBadge status={a.status} />
@@ -193,26 +221,6 @@ export function AdminOverview({ onJump, onOpenUser, currentAdminId }: {
             ],
           })}
         />
-      </AdminPage.Section>
-
-      <AdminPage.Section title={t("admin.overview.sectionDaily")} padded>
-        {initialLoading ? (
-          <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} aria-hidden="true" style={{ height: 100, display: "flex", alignItems: "flex-end", gap: 4 }}>
-                {Array.from({ length: 30 }, (_, j) => (
-                  <span key={j} className="sk-bar" style={{ width: 6, height: `${30 + ((i + j) % 7) * 8}%`, borderRadius: 2 }} />
-                ))}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-            <DailyBars daily={daily} accessor={(r: Row) => r.active_users} label="Usuarios activos" />
-            <DailyBars daily={daily} accessor={(r: Row) => r.signups} label="Altas" color="var(--admin-success)" />
-            <DailyBars daily={daily} accessor={(r: Row) => r.sessions_created} label="Sesiones creadas" color="var(--admin-text-meta)" />
-          </div>
-        )}
       </AdminPage.Section>
 
       <AdminPage.Section

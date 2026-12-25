@@ -2,10 +2,9 @@
    Pure logic behind the admin panel's "is this account alive?" view.
    No network, no React, so the thresholds are unit-tested.
 
-   "Last active" is the most recent of: a sign-in, or any patient,
-   session, payment, note, expense or document the user saved. A sign-in
-   alone is not enough because sessions persist for months, and saved
-   rows alone would miss someone who only looks at their agenda. */
+   "Last active" is the last time the account opened the app (migration
+   088), or the last thing it saved if that is later. Never the sign-in
+   date alone: people stay signed in for months, so it goes stale. */
 
 export type UserStatus = "active" | "at_risk" | "inactive" | "not_activated";
 
@@ -18,7 +17,9 @@ const DAY_MS = 86_400_000;
 
 export interface ActivityAccount {
   userId: string;
+  /** Every patient ever added; decides whether the account activated. */
   patientCount?: number;
+  patientsActive?: number;
   firstSeen?: string | null;
   lastActiveAt?: string | null;
   accountType?: string;
@@ -100,14 +101,38 @@ export function pickContactList<T extends ActivityAccount>(
   return [...atRisk, ...stuck].slice(0, limit);
 }
 
-/** "hoy" / "ayer" / "hace 5 d" / "hace 3 meses" */
+/** Calendar days between `iso` and now, on the reader's clock: 11 pm
+ *  yesterday is "ayer" at 8 am, not "hoy". */
+function calendarDays(iso: string, now: number): number {
+  const midnight = (t: number) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+  return Math.max(0, Math.round((midnight(now) - midnight(new Date(iso).getTime())) / DAY_MS));
+}
+
+/** "hoy" / "ayer" / "hace 5 días" / "hace 3 meses" */
 export function relativeDays(iso: string | null | undefined, now: number = Date.now()): string {
-  const d = daysSince(iso, now);
-  if (d == null) return "—";
+  if (daysSince(iso, now) == null) return "—";
+  const d = calendarDays(iso as string, now);
   if (d === 0) return "hoy";
   if (d === 1) return "ayer";
-  if (d < 60) return `hace ${d} d`;
-  return `hace ${Math.floor(d / 30)} meses`;
+  if (d < 60) return `hace ${d} días`;
+  const months = Math.floor(d / 30);
+  if (months < 24) return `hace ${months} meses`;
+  return `hace ${Math.floor(d / 365)} años`;
+}
+
+/** relativeDays plus the time while it still matters: "hoy, 8:12". */
+export function lastSeen(iso: string | null | undefined, now: number = Date.now()): string {
+  const rel = relativeDays(iso, now);
+  if (rel !== "hoy" && rel !== "ayer") return rel;
+  const at = new Date(iso as string);
+  return `${rel}, ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "3 más que los 30 días previos" for a KPI's second line. */
+export function vsPrevious(current: number, previous: number): string {
+  const diff = current - previous;
+  if (diff === 0) return "igual que antes";
+  return `${Math.abs(diff).toLocaleString("es-MX")} ${diff > 0 ? "más" : "menos"} que los 30 días previos`;
 }
 
 export const STATUS_LABEL: Record<UserStatus, string> = {

@@ -1,6 +1,7 @@
 import { Avatar } from "../../components/Avatar";
 import { useT } from "../../i18n/index";
 import { formatDate } from "../../utils/format";
+import { lastSeen } from "../../utils/adminActivity";
 
 /* ── ViewedAccountPanel ───────────────────────────────────────────────
    Ajustes while an admin is viewing someone else. The normal screen
@@ -63,7 +64,7 @@ export function ViewedAccountPanel({ name, email, detail, error }: {
           <div className="card" style={{ margin: "0 16px" }}>
             <Item title="Profesión" value={profile?.profession ? t(`onboarding.professions.${profile.profession}.label`) : "Sin elegir"} />
             <Item title="Cuenta creada" value={date(profile?.created_at)} />
-            <Item title="Último inicio de sesión" value={date(profile?.last_sign_in_at)} />
+            <Item title="Última vez en la app" value={lastSeen(detail.usage?.last_active_at)} />
           </div>
 
           <div className="settings-label">Configuración</div>

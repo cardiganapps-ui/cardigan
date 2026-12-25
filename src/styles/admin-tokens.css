@@ -1104,9 +1104,14 @@ html[data-theme="dark"] .admin-shell {
     gap: 16px;
     align-items: flex-start;
   }
-  .admin-split-view-list {
+  /* Nobody open: the list is the page. Someone open: a narrow rail. */
+  .admin-split-view-list { flex: 1 1 auto; min-width: 0; }
+  .admin-split-view:not([data-open]) .admin-split-view-detail { display: none; }
+  .admin-split-view[data-open] .admin-split-view-list {
     flex: 0 0 380px;
     max-width: 380px;
+  }
+  .admin-split-view-list {
     position: sticky;
     top: 16px;
     /* Allow the list to scroll inside its own height when long. */
@@ -1120,27 +1125,12 @@ html[data-theme="dark"] .admin-shell {
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* On desktop, the detail pane's "no selection yet" state is a
-     centered placeholder card. */
-  .admin-split-view-empty {
-    border: 1px dashed var(--admin-border);
-    border-radius: var(--radius-lg);
-    background: var(--admin-surface);
-    padding: 60px 24px;
-    text-align: center;
-    color: var(--admin-text-faint);
-    font-size: 12.5px;
-  }
 }
 @media (max-width: 1023.98px) {
   .admin-split-view-list { border: 1px solid var(--admin-border); border-radius: var(--radius-lg); background: var(--admin-surface); }
-  .admin-split-view-empty { display: none; }
 }
-@media (min-width: 1024px) {
-  /* The "back" button in the detail pane is only useful on mobile where
-     the list pane is hidden. At ≥1024px the list is right there next
-     to the detail, so hide it. */
-  .admin-split-view-back { display: none; }
+@media (max-width: 1023.98px) {
+  .admin-page-v2[data-detail-open] > .admin-page-v2-header { display: none; }
 }
 
 /* ── AdminActivityRow: used in Overview's recent activity feed ── */
@@ -1622,3 +1612,87 @@ html[data-theme="dark"] .admin-shell {
   from { transform: translateY(100%); }
   to   { transform: none; }
 }
+
+/* ── Per-user figures ── */
+.admin-user-seen { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--admin-text-meta); margin-top: 2px; }
+.admin-user-seen strong { color: var(--admin-text); font-weight: 700; }
+.admin-summary { display: flex; flex-direction: column; gap: 24px; }
+.admin-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 0; }
+@media (min-width: 700px) { .admin-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.admin-figures > div { min-width: 0; }
+.admin-figures dt { font-size: 12.5px; color: var(--admin-text-meta); }
+.admin-figures dd { margin: 0; font-family: var(--font-d); font-size: 26px; font-weight: 800; line-height: 1.25; letter-spacing: -0.4px; color: var(--admin-text); }
+.admin-figures dd.admin-figures-sub { font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--admin-text-meta); }
+.admin-subhead {
+  font-family: var(--font-d);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--admin-text);
+  margin: 0 0 10px;
+}
+* + .admin-subhead { margin-top: 22px; }
+.admin-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--admin-text-meta); max-width: 68ch; }
+.admin-note--warn { margin: 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(180, 122, 20, 0.10); color: var(--admin-text); }
+
+/* Bars: the whole column is the hit area, not just the bar. */
+.admin-charts { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.admin-bars { margin: 0; min-width: 0; }
+.admin-bars-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.admin-bars-label { font-family: var(--font-d); font-size: 14px; font-weight: 800; color: var(--admin-text); }
+.admin-bars-value { font-size: 12px; color: var(--admin-text-meta); text-align: right; }
+.admin-bars-plot { display: flex; height: 80px; }
+.admin-bars-slot {
+  flex: 1 1 0; min-width: 0; height: 100%;
+  display: flex; align-items: flex-end;
+  padding: 0 1px; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-bars-slot > span { display: block; width: 100%; border-radius: 3px 3px 0 0; opacity: 0.75; transition: opacity var(--dur-fast) ease; }
+.admin-bars-slot[data-active] > span { opacity: 1; }
+.admin-bars-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--admin-text-meta); }
+
+.admin-spark { display: inline-flex; align-items: flex-end; gap: 2px; width: 46px; height: 18px; flex-shrink: 0; }
+.admin-spark > span { flex: 1; border-radius: 1px; background: var(--admin-accent); }
+.admin-spark > span[data-empty] { background: var(--admin-border-strong); }
+.admin-usecell { vertical-align: middle; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+
+.admin-usage { max-width: 460px; }
+.admin-usage-body { display: flex; gap: 8px; }
+.admin-usage-dows { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; width: 12px; font-size: 10px; color: var(--admin-text-meta); }
+.admin-usage-dows span { display: flex; align-items: center; }
+.admin-usage-grid { flex: 1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 4px; }
+.admin-usage-grid button { appearance: none; border: 0; padding: 0; min-height: 0; aspect-ratio: 1; border-radius: 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.admin-usage-grid button[data-active] { outline: 2px solid var(--admin-text); outline-offset: 1px; }
+.admin-usage-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 10px; font-size: 12.5px; color: var(--admin-text-meta); min-height: 38px; }
+.admin-usage-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 11px; }
+.admin-usage-key i { width: 10px; height: 10px; border-radius: 3px; }
+.admin-usage [data-level="0"] { background: var(--admin-surface-3); }
+.admin-usage [data-level="1"] { background: color-mix(in srgb, var(--admin-accent) 28%, var(--admin-surface)); }
+.admin-usage [data-level="2"] { background: color-mix(in srgb, var(--admin-accent) 60%, var(--admin-surface)); }
+.admin-usage [data-level="3"] { background: var(--admin-accent); }
+
+.admin-checks { list-style: none; margin: 0; padding: 0; }
+.admin-checks li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--admin-border); font-size: 13px; color: var(--admin-text-meta); }
+.admin-checks li:last-child { border-bottom: 0; }
+.admin-checks li[data-done] .admin-checks-label { color: var(--admin-text); font-weight: 600; }
+.admin-checks-mark { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--admin-border-strong); flex-shrink: 0; }
+.admin-checks li[data-done] .admin-checks-mark { background: var(--admin-success); border-color: var(--admin-success); color: #fff; }
+.admin-checks-detail { margin-left: auto; font-size: 12px; text-align: right; }
+
+.admin-log { list-style: none; margin: 0 0 12px; padding: 0; }
+.admin-log li { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--admin-border); font-size: 13px; line-height: 1.45; color: var(--admin-text); }
+.admin-log-day { flex: 0 0 84px; font-weight: 600; }
+.admin-log-quiet { color: var(--admin-text-meta); }
+
+.admin-person { display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
+.admin-person-text { display: flex; flex-direction: column; min-width: 0; }
+.admin-person-name, .admin-person-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.admin-person-name { font-weight: 600; }
+.admin-person-sub { font-size: 12px; font-weight: 400; color: var(--admin-text-meta); }
+.admin-split-view[data-open] .admin-person-name, .admin-split-view[data-open] .admin-person-sub { max-width: 150px; }
+
+.admin-shell .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.admin-activity-row--wrap { padding-inline: 0; align-items: flex-start; }
+.admin-activity-row--wrap .admin-activity-row-body { white-space: normal; overflow: visible; padding-top: 3px; }
+.admin-activity-row--wrap .admin-activity-row-time { padding-top: 4px; }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  userStatus, buildCohorts, countByStatus, pickContactList, relativeDays, daysSince,
+  userStatus, buildCohorts, countByStatus, pickContactList, relativeDays, daysSince, lastSeen, vsPrevious,
 } from "../adminActivity";
 import type { ActivityAccount } from "../adminActivity";
 
@@ -66,9 +66,25 @@ describe("countByStatus / relativeDays / daysSince", () => {
   it("formats and survives bad input", () => {
     expect(relativeDays(ago(0), NOW)).toBe("hoy");
     expect(relativeDays(ago(1), NOW)).toBe("ayer");
-    expect(relativeDays(ago(20), NOW)).toBe("hace 20 d");
+    expect(relativeDays(ago(20), NOW)).toBe("hace 20 días");
     expect(relativeDays(ago(95), NOW)).toBe("hace 3 meses");
     expect(relativeDays(null, NOW)).toBe("—");
     expect(daysSince("garbage", NOW)).toBeNull();
+  });
+});
+
+describe("lastSeen and vsPrevious", () => {
+  const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m);
+  it("goes by calendar day and adds the time only while it is recent", () => {
+    const now = at(25, 8).getTime();
+    expect(lastSeen(at(25, 7, 5).toISOString(), now)).toBe("hoy, 7:05");
+    expect(lastSeen(at(24, 23, 30).toISOString(), now)).toBe("ayer, 23:30");
+    expect(lastSeen(at(20, 9).toISOString(), now)).toBe("hace 5 días");
+    expect(lastSeen(null, now)).toBe("—");
+  });
+  it("words the comparison with the previous period", () => {
+    expect(vsPrevious(18, 15)).toBe("3 más que los 30 días previos");
+    expect(vsPrevious(2, 10)).toBe("8 menos que los 30 días previos");
+    expect(vsPrevious(4, 4)).toBe("igual que antes");
   });
 });

@@ -162,7 +162,7 @@ export {
   adminUpdateProfession, fetchAdminSavedViews, createAdminSavedView,
   updateAdminSavedView, deleteAdminSavedView, adminRecoverEncryption,
   adminGrantComp, fetchInfluencerCodes, createInfluencerCode,
-  toggleInfluencerCode, fetchAdminAnalytics, fetchSignupSources,
+  toggleInfluencerCode, fetchSignupSources,
   fetchBugReports, archiveBugReports, deleteBugReport, fetchUserDetail,
   fetchAuditLog, fetchRevenueOverview, fetchRecentInvoices,
   fetchUserRatings, logAdminViewAs,
