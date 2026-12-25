@@ -46,12 +46,12 @@ const SHARED_FAQ_TAIL = [
     a: "Sí. Cardigan funciona en iPhone, iPad y Android — se instala como una app desde tu navegador en 10 segundos. También tiene una versión completa para escritorio.",
   },
   {
-    q: "¿Hay contrato?",
-    a: "No. Es una suscripción mensual ($149 MXN) que puedes cancelar desde la app cuando quieras. Sin penalizaciones.",
+    q: "¿Cuánto cuesta?",
+    a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros.",
   },
   {
-    q: "¿Qué pasa si decido cancelar?",
-    a: "Tus datos se quedan intactos. Si vuelves al mes siguiente, todo sigue donde lo dejaste — pacientes, notas, sesiones, pagos.",
+    q: "¿Qué pasa si dejo de usarla?",
+    a: "Tus datos se quedan intactos. Si vuelves más adelante, todo sigue donde lo dejaste — pacientes, notas, sesiones, pagos.",
   },
 ];
 
@@ -62,7 +62,7 @@ const SHARED_PRICING_LIST = [
   "Notas y documentos por paciente",
   "Recordatorios automáticos",
   "Sincronización con tu calendario",
-  "Cancela cuando quieras",
+  "Sin tarjeta y sin cobros",
 ];
 
 const PROFESSIONS = [
@@ -71,7 +71,7 @@ const PROFESSIONS = [
     label: "psicólogos",
     title: "Software para psicólogos en México — Cardigan",
     seoDescription:
-      "La app para psicólogos en México: agenda, expediente, pagos y notas cifradas — todo en un solo lugar. 30 días gratis, sin tarjeta.",
+      "La app para psicólogos en México: agenda, expediente, pagos y notas cifradas — todo en un solo lugar. Gratis, sin tarjeta.",
     keywords:
       "software psicólogos méxico, agenda psicólogos, control pacientes, app psicólogos",
     breadcrumb: "Para psicólogos",
@@ -153,7 +153,7 @@ const PROFESSIONS = [
     label: "nutriólogos",
     title: "Software para nutriólogos en México — Cardigan",
     seoDescription:
-      "La app para nutriólogos en México: agenda de consultas, importación de InBody, mediciones corporales, planes alimenticios y pagos — en un solo lugar. 30 días gratis.",
+      "La app para nutriólogos en México: agenda de consultas, importación de InBody, mediciones corporales, planes alimenticios y pagos — en un solo lugar. Gratis.",
     keywords:
       "software nutriólogos méxico, agenda nutriólogos, control pacientes, app nutriólogos, inbody",
     breadcrumb: "Para nutriólogos",
@@ -239,7 +239,7 @@ const PROFESSIONS = [
     label: "entrenadores",
     title: "App para entrenadores personales en México — Cardigan",
     seoDescription:
-      "La app para entrenadores personales en México: agenda, mediciones corporales, planes y pagos de tus clientes — en un solo lugar. 30 días gratis.",
+      "La app para entrenadores personales en México: agenda, mediciones corporales, planes y pagos de tus clientes — en un solo lugar. Gratis.",
     keywords:
       "app entrenador personal méxico, agenda entrenadores, control clientes, app entrenadores",
     breadcrumb: "Para entrenadores",
@@ -329,7 +329,7 @@ const PROFESSIONS = [
     label: "maestros de música",
     title: "App para maestros de música en México — Cardigan",
     seoDescription:
-      "La app para maestros de música en México: agenda de clases, control de alumnos, mensualidades y notas — en un solo lugar. 30 días gratis.",
+      "La app para maestros de música en México: agenda de clases, control de alumnos, mensualidades y notas — en un solo lugar. Gratis.",
     keywords:
       "app maestros música méxico, agenda clases música, control alumnos música, app maestros piano guitarra",
     breadcrumb: "Para maestros de música",
@@ -415,7 +415,7 @@ const PROFESSIONS = [
     label: "tutores",
     title: "App para tutores académicos en México — Cardigan",
     seoDescription:
-      "La app para tutores académicos en México: agenda de tutorías, control de alumnos, mensualidades y notas de avance — en un solo lugar. 30 días gratis.",
+      "La app para tutores académicos en México: agenda de tutorías, control de alumnos, mensualidades y notas de avance — en un solo lugar. Gratis.",
     keywords:
       "app tutores académicos méxico, agenda tutorías, control alumnos tutorías, app tutores",
     breadcrumb: "Para tutores",
@@ -721,9 +721,9 @@ function renderSoftwareJSONLD(c) {
     inLanguage: "es-MX",
     offers: {
       "@type": "Offer",
-      price: "149",
+      price: "0",
       priceCurrency: "MXN",
-      category: "Subscription",
+      category: "Free",
       availability: "https://schema.org/InStock",
     },
   }, null, 2);
@@ -806,12 +806,12 @@ ${renderBreadcrumbJSONLD(c.breadcrumb, c.slug)}
           <p class="lead">${c.hero.lead}</p>
           <div class="mkt-hero-cta-row">
             <a href="/" class="mkt-btn-primary">Comenzar gratis</a>
-            <a href="#precios" class="mkt-btn-secondary">Ver precios</a>
+            <a href="#precios" class="mkt-btn-secondary">Qué incluye</a>
           </div>
           <div class="mkt-trust">
-            <span class="mkt-trust-item">${checkmarkSvg()} 30 días gratis, sin tarjeta</span>
+            <span class="mkt-trust-item">${checkmarkSvg()} Gratis, sin tarjeta</span>
             <span class="mkt-trust-item">${checkmarkSvg()} Cumple LFPDPPP</span>
-            <span class="mkt-trust-item">${checkmarkSvg()} Cancela cuando quieras</span>
+            <span class="mkt-trust-item">${checkmarkSvg()} Todas las funciones incluidas</span>
           </div>
         </div>
         <div class="mkt-hero-visual">
@@ -869,12 +869,12 @@ ${renderBreadcrumbJSONLD(c.breadcrumb, c.slug)}
     <!-- Pricing -->
     <section class="mkt-pricing" id="precios">
       <div class="mkt-container">
-        <h2 class="mkt-features-h">Un solo precio. Sin sorpresas.</h2>
-        <p class="mkt-features-sub">30 días gratis. Después decides.</p>
+        <h2 class="mkt-features-h">Gratis. Todo incluido.</h2>
+        <p class="mkt-features-sub">Sin tarjeta, sin periodo de prueba, sin cobros.</p>
         <div class="mkt-pricing-card">
-          <div class="mkt-pricing-name">Cardigan Pro</div>
-          <div class="mkt-pricing-amount"><strong>$149</strong><span>MXN / mes</span></div>
-          <div class="mkt-pricing-note">o $1,490 MXN al año (ahorra 17%)</div>
+          <div class="mkt-pricing-name">Cardigan</div>
+          <div class="mkt-pricing-amount"><strong>$0</strong><span>MXN</span></div>
+          <div class="mkt-pricing-note">Con todas las funciones</div>
           <ul class="mkt-pricing-list">
             ${SHARED_PRICING_LIST.map(p => `<li>${p}</li>`).join("")}
           </ul>
@@ -902,7 +902,7 @@ ${renderBreadcrumbJSONLD(c.breadcrumb, c.slug)}
     <section class="mkt-cta">
       <div class="mkt-container">
         <h2>Empieza hoy. Sin tarjeta.</h2>
-        <p>30 días gratis. Después $149 MXN al mes o $1,490 al año.</p>
+        <p>Gratis, con todas las funciones incluidas.</p>
         <a href="/" class="mkt-btn-primary">Comenzar gratis</a>
       </div>
     </section>

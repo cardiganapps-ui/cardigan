@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { fetchSignupSources, fetchInfluencerCodes } from "../../hooks/useCardiganData";
 import { AcquisitionSection } from "./parts/AcquisitionSection";
 import { useAdminQuery } from "./useAdminQuery";
+import { MONETIZATION_ENABLED } from "../../config/monetization";
 import { useT } from "../../i18n/index";
 import { AdminPage } from "./parts/AdminPage";
 import { AdminTable } from "./parts/AdminTable";
@@ -87,7 +88,7 @@ export function AdminAcquisition() {
     >
       <AcquisitionSection sources={sources} />
 
-      <AdminPage.Section
+      {MONETIZATION_ENABLED && <AdminPage.Section
         title={t("admin.acquisition.sectionCodes")}
         headerExtra={(
           <span style={{ fontSize: 11.5, color: "var(--admin-text-faint)" }}>
@@ -114,7 +115,7 @@ export function AdminAcquisition() {
             ariaLabel={t("admin.acquisition.sectionCodes")}
           />
         )}
-      </AdminPage.Section>
+      </AdminPage.Section>}
     </AdminPage>
   );
 }

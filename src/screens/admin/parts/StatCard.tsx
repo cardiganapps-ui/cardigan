@@ -34,11 +34,13 @@ export function StatCard({ label, value, sub, accent, onClick }: {
     : {};
   const style: React.CSSProperties = {
     padding: "16px 18px",
+    // A <button> centres its content; stretch tiles in one row line up at the top.
+    display: "flex", flexDirection: "column", justifyContent: "flex-start",
     // Reset button defaults when rendered as <button> so the
     // primitive looks identical to the <div> variant.
     ...(clickable ? {
       appearance: "none",
-      border: "1px solid var(--border-lt)",
+      border: "1px solid var(--admin-border)",
       textAlign: "left",
       cursor: "pointer",
       width: "100%",
@@ -54,11 +56,11 @@ export function StatCard({ label, value, sub, accent, onClick }: {
       className="admin-card admin-stat"
       style={style}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: "var(--charcoal-xl)" }}>
+        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: "var(--admin-text-meta)" }}>
           {label}
         </div>
         {clickable && (
-          <span aria-hidden style={{ color: "var(--charcoal-xl)", display: "inline-flex" }}>
+          <span aria-hidden style={{ color: "var(--admin-text-meta)", display: "inline-flex" }}>
             <IconChevronRight size={14} />
           </span>
         )}
@@ -67,7 +69,7 @@ export function StatCard({ label, value, sub, accent, onClick }: {
         fontFamily: "var(--font-d)",
         fontSize: 26,
         fontWeight: 800,
-        color: accent ? `var(--${accent})` : "var(--charcoal)",
+        color: accent ? `var(--${accent})` : "var(--admin-text)",
         letterSpacing: "-0.4px",
         lineHeight: 1.05,
         fontVariantNumeric: "tabular-nums",
@@ -75,7 +77,7 @@ export function StatCard({ label, value, sub, accent, onClick }: {
         {value}
       </div>
       {sub && (
-        <div style={{ fontSize: 11, color: "var(--charcoal-xl)", marginTop: 4 }}>{sub}</div>
+        <div style={{ fontSize: 11, color: "var(--admin-text-meta)", marginTop: 4 }}>{sub}</div>
       )}
     </Tag>
   );

@@ -2,9 +2,12 @@ import { useState, useCallback, useMemo } from "react";
 import { fetchUserDetail, fetchAuditLog, fetchUserRatings, logAdminViewAs } from "../../hooks/useCardiganData";
 import { useT } from "../../i18n/index";
 import { UserActionsMenu } from "./parts/UserActionsMenu";
-import { TierBadge } from "./parts/TierBadge";
+import { AccountBadge } from "./parts/AccountBadge";
+import { MONETIZATION_ENABLED } from "../../config/monetization";
+import { lastSeen, relativeDays, userStatus } from "../../utils/adminActivity";
+import { SummaryTab } from "./parts/SummaryTab";
+import { UsageLogTab } from "./parts/UsageLogTab";
 import { useAdminQuery, invalidateAdminCache } from "./useAdminQuery";
-import { useAuditLabel } from "./parts/auditLabels";
 import { AdminTable } from "./parts/AdminTable";
 import { AdminBadge } from "./parts/AdminBadge";
 import { AdminEmpty } from "./parts/AdminEmpty";
@@ -21,31 +24,9 @@ function fmtDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
 }
-/* Relative time — same flavor as the Overview activity feed so the
-   admin reads time-since-X consistently across pages. */
-function fmtRelativeShort(iso: string | null | undefined) {
-  if (!iso) return null;
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return null;
-  const days = Math.floor((Date.now() - t) / 86_400_000);
-  if (days < 1) return "hoy";
-  if (days === 1) return "ayer";
-  if (days < 30) return `hace ${days} d`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `hace ${months} ${months === 1 ? "mes" : "meses"}`;
-  const years = Math.floor(days / 365);
-  return `hace ${years} ${years === 1 ? "año" : "años"}`;
-}
 function fmtMoneyCents(cents: number | null | undefined, currency = "MXN") {
   const amount = (Number(cents) || 0) / 100;
   return amount.toLocaleString("es-MX", { style: "currency", currency, maximumFractionDigits: 0 });
-}
-function fmtBytes(b: number | null | undefined) {
-  if (!b || b <= 0 || !Number.isFinite(b)) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.min(sizes.length - 1, Math.floor(Math.log(b) / Math.log(k)));
-  return `${(b / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 }
 function initialsFor(name: string | null | undefined, email: string | null | undefined) {
   const src = name || email || "?";
@@ -56,8 +37,10 @@ function initialsFor(name: string | null | undefined, email: string | null | und
 
 /* ── AdminUserDetail ────────────────────────────────────────────────────
    Flagship page. One server round-trip via /api/admin-user-detail
-   composes the entire snapshot. Tabs: Profile / Suscripción / Uso /
-   Dispositivos / Auditoría. NO patient PII — counts and metadata only.
+   composes the entire snapshot. Tabs: Resumen (use + practice figures) /
+   Actividad (what they saved, by day) / Cuenta (identity, devices,
+   privacy) / Historial (account events, admin actions, ratings).
+   NO patient PII — counts, totals and metadata only.
 
    v2 changes:
      • `embedded` prop suppresses the outer wrapper chrome so the page
@@ -69,16 +52,16 @@ function initialsFor(name: string | null | undefined, email: string | null | und
        <TierBadge> (which itself routes through AdminBadge now).
      • Empty states use <AdminEmpty>.
      • Hardcoded Spanish strings routed through useT(). */
-export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedded = false }: {
+export function AdminUserDetail({ uid, onViewAs, onMessage, onBack, currentAdminId, embedded = false }: {
   uid: string;
   onViewAs?: (uid: string) => void;
+  onMessage?: (uid: string) => void;
   onBack?: () => void;
   currentAdminId?: string | null;
   embedded?: boolean;
 }) {
   const { t } = useT();
-  const auditLabel = useAuditLabel();
-  const [tab, setTab] = useState("profile");
+  const [tab, setTab] = useState("summary");
 
   const fetcher = useCallback(() => Promise.all([
     fetchUserDetail(uid),
@@ -156,7 +139,11 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
   if (!bundle) return null;
   if (!account) return null;
 
-  const { invoices, usage, devices, privacy } = bundle.detail;
+  const { invoices, stats, usage, content, devices, privacy } = bundle.detail;
+  // From this page's own read, so the badge and the figures below agree.
+  const status = userStatus({
+    patientCount: stats.patients.total, lastActiveAt: usage.last_active_at, accountType: account.accountType,
+  });
   const audit = bundle.log;
   const ratings = bundle.ratings || [];
 
@@ -165,17 +152,12 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
     onViewAs?.(id);
   };
 
-  // Tab bar — always-on shape so the strip doesn't reflow when an
-  // async-loaded sub-bundle (ratings) lands. The Ratings tab body
-  // renders an empty state when there are no ratings yet.
   const TABS = [
-    { k: "profile",      l: t("admin.userDetail.tabProfile") },
+    { k: "summary",      l: "Resumen" },
     { k: "activity",     l: t("admin.userDetail.tabActivity") },
-    { k: "subscription", l: t("admin.userDetail.tabSubscription") },
-    { k: "usage",        l: t("admin.userDetail.tabUsage") },
-    { k: "devices",      l: t("admin.userDetail.tabDevices") },
-    { k: "audit",        l: t("admin.userDetail.tabAudit") },
-    { k: "ratings",      l: t("admin.userDetail.tabRatings") },
+    { k: "account",      l: "Cuenta" },
+    ...(MONETIZATION_ENABLED ? [{ k: "subscription", l: t("admin.userDetail.tabSubscription") }] : []),
+    { k: "history",      l: "Historial" },
   ];
 
   return (
@@ -186,8 +168,7 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="admin-user-name">
               <span>{profile.full_name || <span style={{ color: "var(--admin-text-faint)", fontStyle: "italic", fontWeight: 600 }}>{t("admin.noName")}</span>}</span>
-              {account.isPatient && <AdminBadge tone="info">{t("admin.users.tier.patient")}</AdminBadge>}
-              {!account.isPatient && <TierBadge account={account} />}
+              <AccountBadge account={{ ...account, status }} />
               {account.blocked && <AdminBadge tone="danger">Bloqueado</AdminBadge>}
             </div>
             {profile.email && (
@@ -201,11 +182,11 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
                   {t(`onboarding.professions.${profile.profession}.label`)}
                 </AdminBadge>
               )}
-              {profile.created_at && (
-                <AdminBadge tone="neutral" title={fmtDate(profile.created_at)}>
-                  Alta {fmtRelativeShort(profile.created_at)}
-                </AdminBadge>
-              )}
+              {!profile.email_confirmed && <AdminBadge tone="warn">Correo sin confirmar</AdminBadge>}
+            </div>
+            <div className="admin-user-seen">
+              <strong>En la app {lastSeen(usage.last_active_at)}</strong>
+              <span>Alta {relativeDays(profile.created_at)}</span>
             </div>
           </div>
         </div>
@@ -214,6 +195,7 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
           account={account}
           currentAdminId={currentAdminId}
           onViewAs={handleViewAs}
+          onMessage={onMessage}
           onAction={(meta: Row) => {
             invalidateAdminCache("users:all");
             invalidateAdminCache("audit");
@@ -243,45 +225,67 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
           })}
         </div>
         <div style={{ padding: "14px 18px" }}>
-          {tab === "profile" && (
+          {tab === "summary" && (
+            <SummaryTab stats={stats} usage={usage} content={content} devices={devices} privacy={privacy} profile={profile} />
+          )}
+
+          {tab === "activity" && <UsageLogTab usage={usage} />}
+
+          {tab === "account" && (
             <>
               <DefList rows={[
-                [t("admin.userDetail.labelUserId"), profile.user_id],
                 [t("admin.userDetail.labelEmail"), profile.email],
-                [t("admin.userDetail.labelName"), profile.full_name || "—"],
                 ["Tipo", account.accountType === "patient"
                   ? t("admin.users.tier.patient")
                   : account.accountType === "therapist"
                     ? t("admin.users.tier.therapist")
                     : "Sin perfil"],
                 [t("admin.userDetail.labelProfession"), profile.profession ? t(`onboarding.professions.${profile.profession}.label`) : "—"],
-                ["Origen de alta", profile.signup_source || "—"],
-                profile.signup_source === "other" ? ["Origen detalle", profile.signup_source_detail || "—"] : null,
-                ["Origen registrado", fmtDateTime(profile.signup_source_recorded_at)],
-                ["Bloqueado hasta", profile.banned_until ? fmtDateTime(profile.banned_until) : "no"],
-                [t("admin.userDetail.labelLastSignIn"), fmtDateTime(profile.last_sign_in_at)],
                 ["Cuenta creada", fmtDateTime(profile.created_at)],
-                ["Cifrado de notas", privacy.encryption_enabled ? `activo (kid: ${privacy.encryption_recovery_kid || "—"})` : "no"],
+                ["Último ingreso con contraseña o enlace", fmtDateTime(profile.last_sign_in_at)],
+                ["Origen de alta", profile.signup_source === "other"
+                  ? (profile.signup_source_detail || "Otro")
+                  : (profile.signup_source || "—")],
+                profile.banned_until ? ["Bloqueado hasta", fmtDateTime(profile.banned_until)] : null,
+                ["Cifrado de notas", privacy.encryption_enabled ? `Activo (clave ${privacy.encryption_recovery_kid || "—"})` : "Sin activar"],
                 ["Aviso de privacidad", privacy.latest_consent_version
-                  ? `${privacy.latest_consent_version} · ${fmtDateTime(privacy.latest_consent_at)}`
-                  : "—"],
+                  ? `${privacy.latest_consent_version}, ${fmtDateTime(privacy.latest_consent_at)}`
+                  : "Sin aceptar"],
+                ["Calendario", devices.calendar_token
+                  ? `Vinculado. Última lectura: ${fmtDateTime(devices.calendar_token.last_accessed_at)}`
+                  : "Sin vincular"],
+                [t("admin.userDetail.labelUserId"), profile.user_id],
               ].filter(Boolean)} />
+              <p className="admin-note">
+                La gente deja la sesión abierta durante meses, así que el último ingreso no dice cuándo usó la app. Para eso está la fecha de arriba.
+              </p>
+
+              <h3 className="admin-subhead">Dispositivos</h3>
+              {devices.apps.length === 0 ? (
+                <p className="admin-note">{usage.exact ? "No tiene ninguna sesión abierta." : "Disponible cuando se active la medición de uso."}</p>
+              ) : (
+                <DefList rows={devices.apps.map((d: Row) => [d.label, lastSeen(d.last)])} />
+              )}
+
+              <h3 className="admin-subhead">Notificaciones</h3>
+              {devices.push_subscriptions.length === 0 ? (
+                <p className="admin-note">No las ha activado, así que no recibe recordatorios de sus sesiones.</p>
+              ) : (
+                <DefList rows={devices.push_subscriptions.map((p: Row) => [p.endpoint_host || "Dispositivo", `Activas desde ${fmtDate(p.created_at)}`])} />
+              )}
             </>
           )}
 
-          {tab === "activity" && (
-            <UserActivityTab
-              profile={profile}
-              subscription={subscription}
-              privacy={privacy}
-              audit={audit}
-            />
-          )}
-
-          {tab === "ratings" && (
-            ratings.length > 0
-              ? <RatingsBlock ratings={ratings} t={t} embedded />
-              : <AdminEmpty title={t("admin.userDetail.ratingsEmpty")} />
+          {tab === "history" && (
+            <>
+              <UserActivityTab
+                profile={profile}
+                subscription={MONETIZATION_ENABLED ? subscription : null}
+                privacy={privacy}
+                audit={audit}
+              />
+              {ratings.length > 0 && <RatingsBlock ratings={ratings} t={t} />}
+            </>
           )}
 
           {tab === "subscription" && (
@@ -352,100 +356,6 @@ export function AdminUserDetail({ uid, onViewAs, onBack, currentAdminId, embedde
               )}
             </>
           )}
-
-          {tab === "usage" && (
-            <DefList rows={[
-              [t("admin.userDetail.labelPatients"), usage.patients],
-              ["Sesiones (total)", usage.sessions_total],
-              ["Sesiones (30d)", usage.sessions_30d],
-              ["Sesiones completadas", usage.sessions_completed],
-              ["Sesiones canceladas", usage.sessions_cancelled],
-              ["Sesiones cobradas", usage.sessions_charged],
-              ["Pagos (total)", usage.payments_total],
-              ["Pagos (30d)", usage.payments_30d],
-              ["Notas (total)", usage.notes_total],
-              ["Notas cifradas", usage.notes_encrypted],
-              ["Documentos (total)", usage.documents_total],
-              ["Documentos (bytes)", fmtBytes(usage.documents_bytes)],
-              ["Mediciones", usage.measurements_total],
-            ]} />
-          )}
-
-          {tab === "devices" && (
-            <>
-              <h3 style={{ fontFamily: "var(--font-d)", fontSize: 12.5, fontWeight: 800, marginBottom: 8, color: "var(--admin-text)" }}>
-                {t("admin.userDetail.pushSubsCount", { count: devices.push_subscriptions.length })}
-              </h3>
-              {devices.push_subscriptions.length === 0 ? (
-                <AdminEmpty
-                  title="Sin dispositivos con notificaciones"
-                  body="El usuario no ha activado los recordatorios push. No recibirá avisos antes de sus sesiones hasta que lo haga desde Ajustes."
-                />
-              ) : (
-                <AdminTable
-                  columns={[
-                    { key: "endpoint_host", label: "Endpoint host", mono: true,
-                      render: (p: Row) =>p.endpoint_host || "—" },
-                    { key: "created_at", label: "Registrado", width: 180,
-                      render: (p: Row) =>fmtDateTime(p.created_at) },
-                  ]}
-                  rows={devices.push_subscriptions}
-                  rowKey={(p: Row) => p.id}
-                  mobileLayout={(p: Row) => ({
-                    primary: p.endpoint_host || "—",
-                    meta: [<span key="d">{fmtDateTime(p.created_at)}</span>],
-                  })}
-                />
-              )}
-              <h3 style={{ fontFamily: "var(--font-d)", fontSize: 12.5, fontWeight: 800, margin: "16px 0 8px", color: "var(--admin-text)" }}>
-                {t("admin.userDetail.sectionCalendar")}
-              </h3>
-              {devices.calendar_token ? (
-                <DefList rows={[
-                  [t("admin.userDetail.labelIssuedAt"), fmtDateTime(devices.calendar_token.issued_at)],
-                  [t("admin.userDetail.labelLastUsed"), fmtDateTime(devices.calendar_token.last_accessed_at)],
-                ]} />
-              ) : (
-                <AdminEmpty body={t("admin.userDetail.calendarTokenEmpty")} />
-              )}
-            </>
-          )}
-
-          {tab === "audit" && (
-            <>
-              {audit.length === 0 ? (
-                <AdminEmpty
-                  title="Cuenta sin intervenciones"
-                  body="No hemos bloqueado, otorgado comp ni cambiado nada en esta cuenta. Cualquier acción administrativa se registrará aquí."
-                />
-              ) : (
-                <AdminTable
-                  columns={[
-                    { key: "created_at", label: t("admin.audit.colDate"), width: 160,
-                      render: (r: Row) =><span style={{ whiteSpace: "nowrap" }}>{fmtDateTime(r.created_at)}</span> },
-                    { key: "action", label: t("admin.audit.colAction"),
-                      render: (r: Row) =><span style={{ fontWeight: 600 }}>{auditLabel(r.action)}</span> },
-                    { key: "payload", label: "Datos", mono: true,
-                      render: (r: Row) =>(
-                        <span
-                          title={r.payload ? JSON.stringify(r.payload) : ""}
-                          style={{ display: "inline-block", maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                        >
-                          {r.payload ? JSON.stringify(r.payload) : "—"}
-                        </span>
-                      ) },
-                  ]}
-                  rows={audit}
-                  rowKey={(r: Row) => r.id}
-                  mobileLayout={(r: Row) => ({
-                    primary: auditLabel(r.action),
-                    secondary: r.payload ? JSON.stringify(r.payload) : null,
-                    meta: [<span key="d">{fmtDateTime(r.created_at)}</span>],
-                  })}
-                />
-              )}
-            </>
-          )}
         </div>
       </div>
     </DetailContainer>
@@ -504,18 +414,13 @@ function DefList({ rows }: { rows: Row[] }) {
    Profile tab when at least one row exists. Each row: prompt kind,
    N stars (rendered as ★ characters for compactness — admin tool,
    no need for the full SVG icon), optional comment, timestamp. */
-function RatingsBlock({ ratings, t, embedded = false }: {
+function RatingsBlock({ ratings, t }: {
   ratings: Row[];
   t: (key: string, vars?: Record<string, unknown>) => string;
-  embedded?: boolean;
 }) {
   return (
-    <div style={{ marginTop: embedded ? 0 : 24 }}>
-      {!embedded && (
-        <div className="admin-eyebrow" style={{ marginBottom: 10 }}>
-          {t("admin.userDetail.sectionRatings")}
-        </div>
-      )}
+    <div>
+      <h3 className="admin-subhead">{t("admin.userDetail.sectionRatings")}</h3>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {ratings.map((r: Row) => (
           <div

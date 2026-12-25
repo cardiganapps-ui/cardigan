@@ -19,12 +19,14 @@
                        hosted_invoice_url, latest_invoice_id },
        invoices: [ { id, amount_cents, currency, paid_at, hosted_invoice_url,
                      created_at } ... up to 5 ],
-       usage: { patients, sessions_total, sessions_30d, sessions_completed,
-                sessions_cancelled, sessions_charged, payments_total,
-                payments_30d, notes_total, notes_encrypted, documents_total,
-                documents_bytes, measurements_total },
+       stats: PracticeStats (src/utils/adminStats.ts): patients, sessions
+                that took place, payments, owed, sessions per week,
+       usage: { exact, last_active_at, days_used_30, days_used_prev_30,
+                days: [ { day, used, total, saves } ] },  // 12 weeks
+       content: { notes, documents, documents_bytes, expenses, measurements },
        devices: { push_subscriptions: [ { id, endpoint_host, created_at } ],
-                  calendar_token: { issued_at, last_accessed_at } | null },
+                  calendar_token: { issued_at, last_accessed_at } | null,
+                  apps: [ { label, last } ] },
        privacy: { encryption_enabled, latest_consent_version,
                   latest_consent_at }
      }
@@ -33,6 +35,11 @@
 
 import { requireAdmin, getServiceClient, isValidUserId } from "./_admin.js";
 import { withSentry } from "./_sentry.js";
+import { readAll, readAppUsage, readSaves, latest } from "./_adminUsage.js";
+import {
+  buildUsageDays, countUsed, dayKey, deviceLabel, practiceStats, shiftDay, wallClock, weekStart,
+} from "../src/utils/adminStats.js";
+import { toISODate } from "../src/utils/dates.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -51,6 +58,14 @@ async function handler(req: Row, res: Row) {
   }
 
   const svc = getServiceClient();
+  const now = new Date();
+  // Twelve whole weeks starting on a Monday, so the usage grid has no
+  // ragged first column.
+  const today = toISODate(wallClock(now));
+  const firstDay = shiftDay(weekStart(today), -11 * 7);
+  const dayCount = Math.round((Date.parse(today) - Date.parse(firstDay)) / 86_400_000) + 1;
+  // A day of slack for the UTC offset.
+  const savesSince = `${shiftDay(firstDay, -1)}T00:00:00Z`;
 
   // Fan out every read in parallel — each one is small and indexed.
   // Total wall-clock time is bounded by the slowest single query.
@@ -59,13 +74,16 @@ async function handler(req: Row, res: Row) {
     profile,
     sub,
     invoices,
-    sessionStats,
-    paymentStats,
-    notesStats,
-    notesEncrypted,
-    docsStats,
+    sessions,
+    payments,
+    patients,
+    documents,
+    saves,
+    appUsage,
+    notesCount,
+    expensesCount,
     measurementsCount,
-    patientsCount,
+    lastSave,
     linkedAsPatientCount,
     pushSubs,
     calendarToken,
@@ -77,22 +95,20 @@ async function handler(req: Row, res: Row) {
     svc.from("user_subscriptions").select("*").eq("user_id", uid).maybeSingle(),
     svc.from("stripe_invoices").select("id, amount_cents, currency, paid_at, hosted_invoice_url, created_at")
       .eq("user_id", uid).order("created_at", { ascending: false }).limit(5),
-    // Sessions: total + 30d + by status. We pull just the columns
-    // needed for the aggregate; never names, never notes.
-    svc.from("sessions").select("status, created_at", { count: "exact" }).eq("user_id", uid),
-    svc.from("payments").select("amount, created_at", { count: "exact" }).eq("user_id", uid),
-    svc.from("notes").select("id, content", { count: "exact", head: false }).eq("user_id", uid),
-    // notes_encrypted: count notes whose content starts with the
-    // encryption envelope marker (1-byte version "\x01" base64'd,
-    // see CLAUDE.md note encryption section). We can't filter on
-    // first byte directly via PostgREST; do it client-side after
-    // fetching `encrypted` flag column. Migration 017 added the
-    // `encrypted` boolean — guard if missing.
-    svc.from("notes").select("encrypted", { count: "exact", head: true })
-      .eq("user_id", uid).eq("encrypted", true),
-    svc.from("documents").select("file_size", { count: "exact" }).eq("user_id", uid),
+    // Only the columns the figures need: never names, never notes.
+    readAll("sessions", () => svc.from("sessions").select("id, patient_id, date, time, status, rate, created_at").eq("user_id", uid)),
+    readAll("payments", () => svc.from("payments").select("id, date, amount, created_at").eq("user_id", uid)),
+    readAll("patients", () => svc.from("patients").select("id, status, rate, paid, opening_balance, created_at").eq("user_id", uid)),
+    readAll("documents", () => svc.from("documents").select("id, file_size").eq("user_id", uid)),
+    readSaves(svc, savesSince, uid),
+    readAppUsage(svc, uid),
+    svc.from("notes").select("id", { count: "exact", head: true }).eq("user_id", uid),
+    svc.from("expenses").select("id", { count: "exact", head: true }).eq("user_id", uid),
     svc.from("measurements").select("id", { count: "exact", head: true }).eq("user_id", uid),
-    svc.from("patients").select("id", { count: "exact", head: true }).eq("user_id", uid),
+    // Accounts quiet for more than 12 weeks still need a last date.
+    Promise.all([["sessions", "created_at"], ["payments", "created_at"], ["patients", "created_at"], ["notes", "updated_at"], ["expenses", "created_at"], ["documents", "created_at"]]
+      .map(([table, col]) => svc.from(table).select(col).eq("user_id", uid)
+        .order(col, { ascending: false }).limit(1).then((r: Row) => r.data?.[0]?.[col] || null))),
     // Linked-as-patient probe: any `patients` row whose
     // `patient_user_id` matches this auth user means they signed up
     // through a therapist's invite link and act as a patient.
@@ -109,23 +125,18 @@ async function handler(req: Row, res: Row) {
   }
   const user = authUser.data.user;
 
-  // Aggregate session counts client-side from the small projection.
-  const sessRows = sessionStats.data || [];
-  const now = Date.now();
-  const ms30d = 30 * 24 * 60 * 60 * 1000;
-  const sessions_30d = sessRows.filter((s: Row) => {
-    const t = s.created_at ? new Date(s.created_at).getTime() : 0;
-    return t > now - ms30d;
-  }).length;
-  const sessions_completed = sessRows.filter((s: Row) => s.status === "completed").length;
-  const sessions_cancelled = sessRows.filter((s: Row) => s.status === "cancelled").length;
-  const sessions_charged = sessRows.filter((s: Row) => s.status === "charged").length;
+  const app = appUsage?.[uid];
+  const opens = [...(app?.days || [])];
+  const signInDay = dayKey(user.last_sign_in_at);
+  if (signInDay) opens.push(signInDay);
+  const days = buildUsageDays(opens, saves, today, dayCount);
 
-  const payRows = paymentStats.data || [];
-  const payments_30d = payRows.filter((p: Row) => {
-    const t = p.created_at ? new Date(p.created_at).getTime() : 0;
-    return t > now - ms30d;
-  }).length;
+  // One line per kind of device, most recent first.
+  const apps: Row[] = [];
+  for (const d of app?.devices || []) {
+    const label = deviceLabel(d.agent);
+    if (!apps.some((x) => x.label === label)) apps.push({ label, last: d.last });
+  }
 
   // Hostnames only — never the full push endpoint URL (which can
   // contain provider-specific identifiers we don't need to expose).
@@ -134,9 +145,6 @@ async function handler(req: Row, res: Row) {
     try { host = new URL(p.endpoint).host; } catch { /* malformed, skip */ }
     return { id: p.id, endpoint_host: host, created_at: p.created_at };
   });
-
-  // Document total bytes. file_size is nullable for older rows.
-  const docsBytes = (docsStats.data || []).reduce((sum: number, d: Row) => sum + (d.file_size || 0), 0);
 
   return res.status(200).json({
     profile: {
@@ -153,30 +161,32 @@ async function handler(req: Row, res: Row) {
       signup_source_recorded_at: profile.data?.signup_source_recorded_at || null,
       banned_until: user.banned_until || null,
       last_sign_in_at: user.last_sign_in_at || null,
+      email_confirmed: !!user.email_confirmed_at,
       created_at: user.created_at,
     },
     subscription: sub.data || null,
     invoices: invoices.data || [],
+    stats: practiceStats({ patients, sessions, payments }, now),
     usage: {
-      patients: patientsCount.count || 0,
-      sessions_total: sessionStats.count || 0,
-      sessions_30d,
-      sessions_completed,
-      sessions_cancelled,
-      sessions_charged,
-      payments_total: paymentStats.count || 0,
-      payments_30d,
-      notes_total: notesStats.count || 0,
-      notes_encrypted: notesEncrypted.count || 0,
-      documents_total: docsStats.count || 0,
-      documents_bytes: docsBytes,
-      measurements_total: measurementsCount.count || 0,
+      exact: appUsage !== null,
+      last_active_at: latest(app?.last, user.last_sign_in_at, ...lastSave),
+      days_used_30: countUsed(days, 30),
+      days_used_prev_30: countUsed(days, 30, 30),
+      days,
+    },
+    content: {
+      notes: notesCount.count || 0,
+      documents: documents.length,
+      documents_bytes: documents.reduce((sum: number, d: Row) => sum + (d.file_size || 0), 0),
+      expenses: expensesCount.count || 0,
+      measurements: measurementsCount.count || 0,
     },
     devices: {
       push_subscriptions: pushList,
       calendar_token: calendarToken.data
         ? { issued_at: calendarToken.data.created_at, last_accessed_at: calendarToken.data.last_accessed_at }
         : null,
+      apps,
     },
     privacy: {
       encryption_enabled: !!encKey.data,

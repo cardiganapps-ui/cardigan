@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { track as analyticsTrack } from "../lib/analytics";
+import { MONETIZATION_ENABLED } from "../config/monetization";
 
 /* ── useLaunchParams ───────────────────────────────────────────────────
    The three URL-param "launch intent" receivers that used to live inline
@@ -65,6 +66,7 @@ export function useLaunchParams({
       + (params.toString() ? `?${params.toString()}` : "")
       + window.location.hash;
     window.history.replaceState({}, "", newUrl);
+    if (!MONETIZATION_ENABLED) return;
     window.dispatchEvent(new CustomEvent("cardigan-billing-return", { detail: { billing } }));
     if (billing === "success") {
       showSuccess(t("subscription.toastSubscribed"));

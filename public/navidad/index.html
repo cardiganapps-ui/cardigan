@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Desabotona tu regalo | Cardigan</title>
+<meta name="description" content="Un cárdigan navideño con cuatro botones, y algo útil detrás de cada uno.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E4B59">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="navidad.css">
+</head>
+<body>
+<main>
+  <div class="stage" id="stage">
+    <p class="inside" id="inside" aria-hidden="true">Todo <br class="phone">Cardigan,<br>gratis</p>
+    <canvas id="cloth" aria-hidden="true"></canvas>
+    <button type="button" class="btn" data-n="1" aria-label="Botón rojo"><img src="boton-1.svg" alt="" draggable="false"></button>
+    <button type="button" class="btn" data-n="2" aria-label="Botón amarillo"><img src="boton-2.svg" alt="" draggable="false"></button>
+    <button type="button" class="btn" data-n="3" aria-label="Botón azul"><img src="boton-3.svg" alt="" draggable="false"></button>
+    <button type="button" class="btn" data-n="4" aria-label="Botón crema"><img src="boton-4.svg" alt="" draggable="false"></button>
+  </div>
+  <section class="note" id="note" aria-live="polite">
+    <h1 id="title">Desabotona tu regalo</h1>
+    <p id="text">Este cárdigan tiene cuatro botones, y cada uno esconde algo que ya puedes usar. Toca uno.</p>
+    <a id="link" href="/" hidden>Abrir Cardigan</a>
+  </section>
+</main>
+<noscript><style>.stage{display:none}</style><p class="note">Recordatorios, agenda en tu calendario, saldos al día y notas cifradas: todo Cardigan es gratis. <a href="/">Abrir Cardigan</a></p></noscript>
+<script src="navidad.js" defer></script>
+</body>
+</html>

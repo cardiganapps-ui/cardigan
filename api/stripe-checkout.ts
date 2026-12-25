@@ -23,6 +23,7 @@
 import { getAuthUser } from "./_r2.js";
 import { getServiceClient } from "./_admin.js";
 import { withSentry } from "./_sentry.js";
+import { MONETIZATION_ENABLED } from "../src/config/monetization.js";
 import { rateLimit } from "./_ratelimit.js";
 import { createCustomer, createCheckoutSession, getPriceId, creditCustomerBalance, resolvePlan } from "./_stripe.js";
 import { safeAppOrigin } from "./_origin.js";
@@ -71,6 +72,12 @@ async function handler(req: Row, res: Row) {
 
   const user = await getAuthUser(req);
   if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+  // Nobody can be charged while Cardigan is free, even from an old
+  // cached client that still shows a subscribe button.
+  if (!MONETIZATION_ENABLED) {
+    return res.status(403).json({ error: "Cardigan es gratis. No hay nada que pagar.", action: "free" });
+  }
 
   // Per-user limiter — checkout creation hits Stripe (paid API) and
   // potentially writes new customer rows. 5 attempts in 60s is plenty

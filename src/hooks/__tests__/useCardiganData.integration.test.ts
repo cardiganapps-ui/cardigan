@@ -31,14 +31,19 @@ import { isoToShortDate } from "../../utils/dates";
 type Row = any;
 
 const mock = makeSupabaseMock();
+const cache = vi.hoisted(() => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  load: vi.fn((_uid: string): any => null), save: vi.fn(), clear: vi.fn(),
+}));
 
 vi.mock("../../supabaseClient", () => ({
   get supabase() { return mock.supabase; },
 }));
 // Cold start: no cached snapshot, no localStorage writes during the test.
 vi.mock("../../lib/dataCache", () => ({
-  loadCachedData: () => null,
-  saveCachedData: () => {},
+  loadCachedData: (uid: string) => cache.load(uid),
+  saveCachedData: (uid: string, data: Row) => cache.save(uid, data),
+  clearCachedData: (uid: string) => cache.clear(uid),
 }));
 
 const { useCardiganData } = await import("../useCardiganData");
@@ -65,6 +70,9 @@ function sessionsPager(rows: Row[]) {
 
 beforeEach(() => {
   mock.reset();
+  cache.load.mockReset().mockReturnValue(null);
+  cache.save.mockReset();
+  cache.clear.mockReset();
 });
 
 afterEach(() => {
@@ -207,5 +215,105 @@ describe("useCardiganData — fetch → normalize → enrich", () => {
     expect(result.current.patients).toEqual([]);
     // No query was ever issued.
     expect(mock.calls.length).toBe(0);
+  });
+});
+
+/* Admin "view as user". Two accounts with one patient each: whichever
+   account is selected, only ITS rows may ever be on screen. */
+describe("useCardiganData — admin view-as", () => {
+  const admin = { id: "admin", email: "a@test.com" };
+  const uidOf = (ops: Row[]) => ops.find((o: Row) => o.op === "eq" && o.col === "user_id")?.val;
+
+  function twoAccounts() {
+    mock.setFallback("patients", ({ ops }: Row) => ({
+      data: [uidOf(ops) === "target"
+        ? { id: "pt", user_id: "target", name: "Paciente ajeno", rate: 500, paid: 0, opening_balance: 0, status: PATIENT_STATUS.ACTIVE, color_idx: 0 }
+        : { id: "pa", user_id: "admin", name: "Paciente propio", rate: 900, paid: 0, opening_balance: 0, status: PATIENT_STATUS.ACTIVE, color_idx: 0 }],
+      error: null,
+    }));
+    mock.setFallback("sessions", ({ ops }: Row) => {
+      const from = ops.find((o: Row) => o.op === "range")?.from ?? 0;
+      if (from > 0) return { data: [], error: null };
+      const mine = uidOf(ops) === "target"
+        ? { id: "st", user_id: "target", patient_id: "pt", rate: 500 }
+        : { id: "sa", user_id: "admin", patient_id: "pa", rate: 900 };
+      return { data: [{ ...mine, status: SESSION_STATUS.COMPLETED, date: shortDaysAgo(3), time: "10:00" }], error: null };
+    });
+  }
+  type Props = { viewAs: string | null };
+  const mount = (viewAs: string | null) => {
+    const names: string[][] = [];
+    const h = renderHook(({ viewAs: v }: Props) => {
+      const d = useCardiganData(admin, v);
+      names.push([v || "admin", ...d.patients.map((p: Row) => p.user_id), ...d.upcomingSessions.map((x: Row) => x.user_id)]);
+      return d;
+    }, { initialProps: { viewAs } as Props });
+    return { ...h, names };
+  };
+
+  it("swaps every row on entry and exit, never showing one account under the other", async () => {
+    twoAccounts();
+    const { result, rerender, names } = mount(null);
+    await waitFor(() => expect(result.current.patients[0]?.name).toBe("Paciente propio"));
+
+    rerender({ viewAs: "target" });
+    expect(result.current.patients).toEqual([]);
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.patients[0]?.name).toBe("Paciente ajeno"));
+    expect(result.current.patients[0].amountDue).toBe(500);
+    expect(result.current.upcomingSessions.map((s: Row) => s.id)).toEqual(["st"]);
+
+    rerender({ viewAs: null });
+    await waitFor(() => expect(result.current.patients[0]?.name).toBe("Paciente propio"));
+    expect(result.current.patients[0].amountDue).toBe(900);
+
+    // No committed or discarded render exposed the wrong owner's rows,
+    // other than the one React throws away while it swaps the state.
+    for (let i = 1; i < names.length; i++) {
+      const [who, ...owners] = names[i];
+      if (names[i - 1][0] !== who) continue;
+      expect(owners.every((o: string) => o === who)).toBe(true);
+    }
+  });
+
+  it("shows nothing, not the admin's data, when the viewed account fails to load", async () => {
+    twoAccounts();
+    const { result, rerender } = mount(null);
+    await waitFor(() => expect(result.current.patients).toHaveLength(1));
+    mock.setFallback("patients", { data: null, error: { message: "down" } });
+    mock.setFallback("sessions", { data: null, error: { message: "down" } });
+    rerender({ viewAs: "target" });
+    await waitFor(() => expect(result.current.fetchError).toBe("down"));
+    expect(result.current.patients).toEqual([]);
+    expect(result.current.upcomingSessions).toEqual([]);
+  });
+
+  it("drops a slow response for the account that is no longer on screen", async () => {
+    twoAccounts();
+    let release: (v: Row) => void = () => {};
+    mock.enqueue("patients", () => new Promise((r) => { release = r; }));
+    const { result, rerender } = mount(null);
+    rerender({ viewAs: "target" });
+    await waitFor(() => expect(result.current.patients[0]?.name).toBe("Paciente ajeno"));
+    await act(async () => {
+      release({ data: [{ id: "pa", user_id: "admin", name: "Paciente propio", status: PATIENT_STATUS.ACTIVE }], error: null });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(result.current.patients.map((p: Row) => p.name)).toEqual(["Paciente ajeno"]);
+  });
+
+  it("neither reads nor writes the device cache, writes no rows, and refuses files", async () => {
+    twoAccounts();
+    const { result } = mount("target");
+    await waitFor(() => expect(result.current.patients).toHaveLength(1));
+    expect(cache.load).not.toHaveBeenCalledWith("target");
+    expect(cache.save).not.toHaveBeenCalled();
+    expect(cache.clear).toHaveBeenCalledWith("target");
+    expect(mock.calls.some((c: Row) => c.ops?.some((o: Row) => ["insert", "update", "upsert", "delete"].includes(o.op)))).toBe(false);
+    // The windowing functions answer for the signed-in admin, never here.
+    expect(mock.calls.some((c: Row) => c.rpc)).toBe(false);
+    let url: Row = "x";
+    await act(async () => { url = await result.current.getDocumentUrl("target/file.pdf"); });
+    expect(url).toBeNull();
   });
 });

@@ -10,6 +10,8 @@ import { isNative } from "./lib/platform";
 import { useNoteCrypto } from "./hooks/useNoteCrypto";
 import { useActionSheets } from "./hooks/useActionSheets";
 import { useProGatedNav } from "./hooks/useProGatedNav";
+import { useViewedAccount } from "./hooks/useViewedAccount";
+import { ViewedAccountPanel } from "./screens/settings/ViewedAccountPanel";
 import { useUndoableDelete } from "./hooks/useUndoableDelete";
 import { useGroupsEnabled } from "./hooks/useGroupsEnabled";
 import { useForegroundToasts } from "./hooks/useForegroundToasts";
@@ -444,6 +446,11 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
   }, []);
   const { isTablet } = useViewport();
   const [viewAsUserId, setViewAsUserId] = useState<string | null>(null);
+  // Whose name, email and greeting the app shows. `user` stays the
+  // signed-in account and is what every write / session call must use;
+  // `shownUser` is display only.
+  const viewed = useViewedAccount(viewAsUserId);
+  const shownUser = viewed.user || user;
   // Where the admin came from when they entered "view as user" mode.
   // Captured as the full hash so the exit path can drop them BACK on
   // the exact admin page (Usuarios, the user's detail tab, etc.) they
@@ -462,7 +469,7 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
   const [localHideBottomTabs, setHideBottomTabs] = useState(false);
   // Groups feature toggle (Settings → Funciones) — per-user, localStorage-
   // persisted, default ON. Extracted to useGroupsEnabled.
-  const { groupsEnabled, setGroupsEnabled } = useGroupsEnabled(user?.id);
+  const { groupsEnabled, setGroupsEnabled } = useGroupsEnabled(viewAsUserId || user?.id);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   // Activation-complete share sheet — opens when ActivationChecklist
   // crosses 0→all-done. Reuses the user's referral code so the user
@@ -692,9 +699,9 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
     handleDrawerNav,
   } = useProGatedNav({ isPro: subscription.isPro, setScreen });
 
-  const userName = demo ? "Demo" : (user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Usuario");
+  const userName = demo ? "Demo" : (shownUser?.user_metadata?.full_name || shownUser?.email?.split("@")[0] || "Usuario");
   const userInitial = userName.charAt(0).toUpperCase();
-  const { imageUrl: avatarImageUrl } = useAvatarUrl(demo ? null : user?.user_metadata?.avatar);
+  const { imageUrl: avatarImageUrl } = useAvatarUrl(demo || viewAsUserId ? null : user?.user_metadata?.avatar);
 
   /* ── Edge swipe to open drawer ──
      These handlers are attached via a native addEventListener with
@@ -871,9 +878,9 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
   // useCardiganContextValue so the shell stops owning the memo; the
   // behaviorful handlers are characterization-tested there.
   const ctxValue = useCardiganContextValue({
-    data, readOnly, subscription, requirePro, withUndoableDelete,
+    data, readOnly, viewingAs: !!viewAsUserId, subscription, requirePro, withUndoableDelete,
     noteCrypto, profession, accentTheme, fontScale, userProfile, groupsEnabled, setGroupsEnabled,
-    user, userName, userInitial,
+    user: shownUser, userName, userInitial,
     openRecordPaymentModal, openEditPaymentModal, openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet,
     setHideFab, setHideBottomTabs, setScreen, admin,
     navigate, pushLayer, popLayer, removeLayer, online,
@@ -948,7 +955,9 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
     groups: <Groups />,
     finances: <Finances />,
     archivo: <Archivo />,
-    settings: <Settings user={user} signOut={signOut} refreshUser={refreshUser} />,
+    settings: viewAsUserId
+      ? <ViewedAccountPanel name={userName} email={shownUser?.email} detail={viewed.detail} error={viewed.error} />
+      : <Settings user={user} signOut={signOut} refreshUser={refreshUser} />,
     privacy: <PrivacyPolicy />,
     // Native-gated: admin only renders on web. On native the topbar
     // admin button opens cardigan.mx in Safari instead, so this
@@ -1029,7 +1038,7 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
       />
       <Suspense fallback={null}>
         <Drawer screen={screen} setScreen={handleDrawerNav} onClose={() => { setDrawerOpen(false); setSwipeProgress(0); }}
-          user={user} signOut={signOut} open={drawerOpen} swipeProgress={swipeProgress}
+          user={shownUser} viewingAs={!!viewAsUserId} signOut={signOut} open={drawerOpen} swipeProgress={swipeProgress}
           onReportBug={user && !demo && !readOnly ? () => { setDrawerOpen(false); setSwipeProgress(0); setBugReportOpen(true); } : undefined} />
       </Suspense>
 
@@ -1062,6 +1071,7 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
           demo={demo}
           demoHasAccount={demoHasAccount}
           viewAsUserId={viewAsUserId}
+          viewedName={userName}
           subscription={subscription}
           demoProfession={demoProfession}
           setDemoProfession={setDemoProfession}
@@ -1122,10 +1132,12 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
                     (e.g. Notes) renders a contained "Reintentar" card
                     instead of blanking the whole app via the root
                     boundary. Keyed on `screen` so navigating away
-                    auto-resets it; the contained retry re-mounts in
+                    auto-resets it (and on the viewed user, so no open
+                    patient or filter carries over from one account to
+                    another); the contained retry re-mounts in
                     place. Groups disabled → a deep-link / stale hash to
                     #groups falls back to Home so the feature is inert. */}
-                <ErrorBoundary inline name={`screen:${screen}`} key={screen}>
+                <ErrorBoundary inline name={`screen:${screen}`} key={`${screen}:${viewAsUserId || ""}`}>
                   {screenMap[(screen === "groups" && !groupsEnabled) ? "home" : screen]}
                 </ErrorBoundary>
               </Suspense>

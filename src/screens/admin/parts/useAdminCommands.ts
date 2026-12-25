@@ -29,6 +29,8 @@ import {
    `parsedVerb` lets the palette show a hint ("Acción: bloquear");
    `parsedQuery` is the remainder for caller-level matching if needed. */
 
+import { MONETIZATION_ENABLED } from "../../../config/monetization";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 
@@ -42,7 +44,7 @@ const VERBS = [
   { prefix: "block ",    key: "block",         danger: true,  Icon: IconShield, label: "Bloquear" },
   { prefix: "unblock ",  key: "unblock",       danger: false, Icon: IconCheck,  label: "Desbloquear" },
   { prefix: "delete ",   key: "delete",        danger: true,  Icon: IconTrash,  label: "Eliminar" },
-];
+].filter((v) => MONETIZATION_ENABLED || (v.key !== "comp" && v.key !== "uncomp"));
 
 function readRecent(): string[] {
   if (typeof window === "undefined") return [];

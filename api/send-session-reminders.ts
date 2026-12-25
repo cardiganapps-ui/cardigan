@@ -9,6 +9,7 @@ import {
 import { fcmConfigured, sendFCM } from "./_fcm.js";
 import { apnsConfigured, sendAPNs } from "./_apns.js";
 import { withSentry } from "./_sentry.js";
+import { MONETIZATION_ENABLED } from "../src/config/monetization.js";
 import { getFlag } from "./_flags.js";
 import { sendTemplate, toE164MX } from "./_whatsapp.js";
 import { sendLifecycleEmail } from "./_lifecycle.js";
@@ -18,6 +19,7 @@ import {
   cohortWindow,
   isInCohortWindow,
   firstPaidByUser,
+  isLifecycleKindAllowed,
   hasActiveSubscription,
 } from "./_cohorts.js";
 
@@ -694,6 +696,8 @@ async function maybeRunLifecycleEmails(supabase: Row) {
   let totalSent = 0;
   for (const cohort of LIFECYCLE_COHORTS) {
     if (extraPaused && isExtraProgram(cohort.kind)) continue;
+    // No trial / pricing / referral emails while Cardigan is free.
+    if (!isLifecycleKindAllowed(cohort.kind, MONETIZATION_ENABLED)) continue;
 
     const eligible = await loadEligibleForCohort(supabase, cohort);
     if (eligible.length === 0) continue;

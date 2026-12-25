@@ -4,6 +4,7 @@ import {
   isInCohortWindow,
   firstPaidByUser,
   hasActiveSubscription,
+  isLifecycleKindAllowed,
 } from "../_cohorts.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -145,5 +146,20 @@ describe("hasActiveSubscription", () => {
     expect(hasActiveSubscription({ status: "incomplete" })).toBe(false);
     expect(hasActiveSubscription({ status: "incomplete_expired" })).toBe(false);
     expect(hasActiveSubscription({ status: "paused" })).toBe(false);
+  });
+});
+
+describe("isLifecycleKindAllowed", () => {
+  const paid = ["trial_day_25", "trial_winback_day_37", "referral_nudge_v1", "referral_nudge_v2", "referral_nudge_v3"];
+  const neutral = ["trial_day_3", "rating_request_day14"];
+
+  it("blocks every trial, price and referral email while Cardigan is free", () => {
+    for (const kind of paid) expect(isLifecycleKindAllowed(kind, false)).toBe(false);
+  });
+  it("keeps onboarding and rating emails while free", () => {
+    for (const kind of neutral) expect(isLifecycleKindAllowed(kind, false)).toBe(true);
+  });
+  it("allows everything once monetization is back on", () => {
+    for (const kind of [...paid, ...neutral]) expect(isLifecycleKindAllowed(kind, true)).toBe(true);
   });
 });

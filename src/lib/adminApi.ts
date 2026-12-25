@@ -1,4 +1,6 @@
 import { supabase } from "../supabaseClient";
+import { userStatus } from "../utils/adminActivity";
+import type { UserStatus } from "../utils/adminActivity";
 
 /* ── Admin API ────────────────────────────────────────────────────────
    The admin-only data fetchers + mutations (user management, saved
@@ -37,19 +39,32 @@ export interface AdminAccount {
   trialExtensionDays?: number;
   tier?: string | null;
   daysLeftInTrial?: number | null;
+  lastActiveAt?: string | null;
+  lastSignInAt?: string | null;
+  emailConfirmed?: boolean;
+  /** Days the app was used in the last 30. */
+  daysUsed30?: number;
+  /** Days used in each of the last 8 weeks, oldest first. */
+  usedWeeks?: number[];
+  patientsActive?: number;
+  /** Sessions that took place in the last 30 days. */
+  sessions30?: number;
+  /** null for patient logins, or when activity could not be loaded. */
+  status?: UserStatus | null;
 }
 
 export async function fetchAllAccounts() {
-  // Three indexed reads run in parallel — sequential awaits added a
+  // Four reads run in parallel — sequential awaits added a
   // visible "page is loading" delay on the admin Users tab even on
   // a fast connection because each round-trip waited for the prior
   // one. Promise.allSettled keeps the partial-failure semantics
   // (panel still renders if subscriptions read fails, etc.).
-  const [pRes, profRes, subRes] = await Promise.allSettled([
-    supabase.from("patients").select("user_id, name, created_at").order("created_at"),
+  const [pRes, profRes, subRes, actRes] = await Promise.allSettled([
+    supabase.from("patients").select("user_id, created_at").order("created_at"),
     supabase.rpc("get_user_profiles"),
     supabase.from("user_subscriptions")
       .select("user_id, status, current_period_end, cancel_at_period_end, cancel_at, comp_granted, comp_granted_at, comp_reason, referral_rewards_count, default_payment_method, trial_extension_days"),
+    fetchUserActivity(),
   ]);
   let pData: Row[] = [], profileData: Row[] = [], subscriptionData: Row[] = [];
   if (pRes.status === "fulfilled") pData = pRes.value.data || [];
@@ -183,7 +198,58 @@ export async function fetchAllAccounts() {
       acct.daysLeftInTrial = 0;
     }
   }
+  // Retention status. If the activity read failed we leave status null
+  // (the UI shows "—") rather than calling a busy user inactive.
+  if (actRes.status === "fulfilled") {
+    for (const acct of accounts.values()) {
+      const a = actRes.value.users?.[acct.userId];
+      acct.lastActiveAt = a?.lastActiveAt || null;
+      acct.lastSignInAt = a?.lastSignInAt || null;
+      acct.emailConfirmed = a ? !!a.emailConfirmed : undefined;
+      acct.daysUsed30 = a?.daysUsed30;
+      acct.usedWeeks = a?.usedWeeks;
+      acct.patientsActive = a?.patientsActive;
+      acct.sessions30 = a?.sessions30;
+      acct.status = userStatus(acct, now);
+    }
+  } else {
+    console.error("fetchAllAccounts: activity read failed", actRes.reason);
+  }
   return [...accounts.values()];
+}
+
+async function adminGet(path: string) {
+  const headers = await authHeaders();
+  const res = await fetch(path, { method: "GET", headers });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "Fetch failed");
+  return j;
+}
+
+export interface AdminActivity {
+  /** false until migration 088 is live: dates come from sign-ins and
+      saved data, so someone who only looks at the app is missed. */
+  exact: boolean;
+  users: Record<string, Row>;
+  daily: { day: string; users: number; sessions: number; signups: number }[];
+}
+
+/* The overview needs both the account list and the daily totals, which
+   come from one endpoint. Share the request between them. */
+let activityRequest: { at: number; promise: Promise<AdminActivity> } | null = null;
+export function fetchUserActivity(): Promise<AdminActivity> {
+  if (activityRequest && Date.now() - activityRequest.at < 10_000) return activityRequest.promise;
+  const promise = adminGet("/api/admin-user-activity") as Promise<AdminActivity>;
+  const request = { at: Date.now(), promise };
+  activityRequest = request;
+  // A failure must not be served to the next caller.
+  promise.catch(() => { if (activityRequest === request) activityRequest = null; });
+  return promise;
+}
+
+/* Reminders, daily jobs, email delivery and switches for Admin → Salud. */
+export async function fetchAdminHealth(): Promise<Row> {
+  return adminGet("/api/admin-health");
 }
 
 async function authHeaders() {
@@ -209,14 +275,14 @@ export async function adminBlockUser(userId: string, block: boolean) {
   return res.json();
 }
 
-// Admin → in-app inbox: send a 'system' notification to one user or
-// broadcast to all. Backs the AdminMessages compose UI.
-export async function adminNotify({ title, body, url, userId, broadcast }: { title?: string; body?: string; url?: string | null; userId?: string | null; broadcast?: boolean }) {
+// Admin → in-app inbox: send a 'system' notification to one user, a
+// chosen group, or everyone. Backs the AdminMessages compose UI.
+export async function adminNotify({ title, body, url, userId, userIds, broadcast }: { title?: string; body?: string; url?: string | null; userId?: string | null; userIds?: string[]; broadcast?: boolean }) {
   const headers = await authHeaders();
   const res = await fetch("/api/admin-notify", {
     method: "POST",
     headers,
-    body: JSON.stringify({ title, body, url, userId, broadcast }),
+    body: JSON.stringify({ title, body, url, userId, userIds, broadcast }),
   });
   if (!res.ok) {
     let msg = "Send failed";
@@ -224,6 +290,27 @@ export async function adminNotify({ title, body, url, userId, broadcast }: { tit
     throw new Error(msg);
   }
   return res.json();
+}
+
+/* Christmas 2026 email: recipients, previews, a test and the send. */
+export interface NavidadRecipient {
+  userId: string;
+  name: string;
+  segment: "active" | "paused" | "fresh";
+  status: "pending" | "sent" | "excluded";
+  reason: string | null;
+}
+export async function fetchNavidad(): Promise<NavidadRecipient[]> {
+  return (await adminGet("/api/admin-navidad")).recipients || [];
+}
+export async function fetchNavidadPreview(userId: string): Promise<{ subject: string; html: string }> {
+  return adminGet(`/api/admin-navidad?preview=${encodeURIComponent(userId)}&assets=${encodeURIComponent(window.location.origin)}`);
+}
+export async function postNavidad(body: { action: "test" | "send"; userId?: string }): Promise<Row> {
+  const res = await fetch("/api/admin-navidad", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "No se pudo enviar");
+  return j;
 }
 
 export async function adminDeleteUser(userId: string) {
@@ -397,29 +484,6 @@ export async function toggleInfluencerCode(id: string, active: boolean) {
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || "Toggle failed");
   return j;
-}
-
-/**
- * Pulls the headline numbers for the AdminPanel "Métricas" tab. Both
- * RPCs are admin-gated server-side via is_admin(); a non-admin caller
- * gets a thrown error.
- *
- * Returned shape:
- *   { overview: {...counts and sums...}, daily: [{ day, signups, active_users, ... }] }
- */
-export async function fetchAdminAnalytics({ days = 30 }: { days?: number } = {}) {
-  const [ovRes, dailyRes, sourcesRes] = await Promise.all([
-    supabase.rpc("admin_analytics_overview"),
-    supabase.rpc("admin_analytics_daily", { days }),
-    fetchSignupSources(),
-  ]);
-  if (ovRes.error) throw ovRes.error;
-  if (dailyRes.error) throw dailyRes.error;
-  return {
-    overview: ovRes.data,
-    daily: dailyRes.data || [],
-    signupSources: sourcesRes,
-  };
 }
 
 /* Acquisition source breakdown across ALL signups that completed

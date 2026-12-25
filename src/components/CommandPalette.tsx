@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { IconSearch, IconX, IconUsers, IconCalendar, IconDollar, IconClipboard, IconDocument, IconHome, IconUserPlus, IconCalendarPlus, IconShield, IconBarChart, IconTrendingUp, IconTag, IconBug, IconActivity } from "./Icons";
+import { IconSearch, IconX, IconUsers, IconMail, IconCalendar, IconDollar, IconClipboard, IconDocument, IconHome, IconUserPlus, IconCalendarPlus, IconShield, IconBarChart, IconTrendingUp, IconTag, IconBug, IconActivity } from "./Icons";
 import { useCardiganMain } from "../context/CardiganContext";
 import { useEscape } from "../hooks/useEscape";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useViewport } from "../hooks/useViewport";
 import { useT } from "../i18n/index";
+import { MONETIZATION_ENABLED } from "../config/monetization";
 import { fetchAllAccounts } from "../hooks/useCardiganData";
 import { useAdminCommands, recordAdminRecent } from "../screens/admin/parts/useAdminCommands";
 import { isNative } from "../lib/platform";
@@ -34,7 +35,8 @@ const ADMIN_COMMANDS = [
   { id: "admin:audit",       group: "Admin", label: "Admin · Auditoría",    target: "admin/audit",       Icon: IconShield },
   { id: "admin:health",      group: "Admin", label: "Admin · Salud",        target: "admin/health",      Icon: IconActivity },
   { id: "admin:metrics",     group: "Admin", label: "Admin · Métricas",     target: "admin/overview",    Icon: IconBarChart },
-];
+  { id: "admin:messages",    group: "Admin", label: "Admin · Mensajes",     target: "admin/messages",    Icon: IconMail },
+].filter((c) => MONETIZATION_ENABLED || (c.id !== "admin:revenue" && c.id !== "admin:codes"));
 
 const ACTION_COMMANDS = [
   { id: "action:patient",  group: "Crear",     labelKey: "fab.patient",  fabKey: "patient",  Icon: IconUserPlus },
@@ -89,12 +91,13 @@ export default function CommandPalette({ open, onClose, onViewAsUser, currentAdm
   // breakpoint. iPad portrait + landscape still show them since a
   // Magic Keyboard / external BT keyboard is common there.
   const { isTablet } = useViewport();
-  const { navigate, patients, notes, requestFabAction, openExpediente, openNoteById, noteCrypto, isAdminUser, showToast } = useCardiganMain();
+  const { navigate, patients, notes, requestFabAction, openExpediente, openNoteById, noteCrypto, isAdminUser, readOnly, showToast } = useCardiganMain();
   // Admin features are web-only — see the rationale on the topbar
   // admin button in App.jsx. The palette's admin commands (Open
   // user / Grant comp / View as / etc.) operate on routes that
   // don't exist on native, so suppress them entirely on Capacitor.
-  const adminAvailable = isAdminUser && !isNative();
+  // Also off in read-only ("view as"): the admin routes aren't mounted there.
+  const adminAvailable = isAdminUser && !isNative() && !readOnly;
   // Admin account list — lazy-fetched the first time the palette opens
   // for an admin so non-admin sessions never make this round-trip.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin account rows from the loosely-typed fetchAllAccounts
@@ -204,7 +207,8 @@ export default function CommandPalette({ open, onClose, onViewAsUser, currentAdm
 
   const commands = useMemo<Command[]>(() => {
     const navCmds = NAV_COMMANDS.map((c) => ({ ...c, label: t(c.labelKey), run: () => { navigate(c.screen); onClose(); } }));
-    const actionCmds = ACTION_COMMANDS.map((c) => ({ ...c, label: t(c.labelKey), run: () => { requestFabAction?.(c.fabKey); onClose(); } }));
+    // Read-only has no FAB to consume these; one would fire later, on exit.
+    const actionCmds = (readOnly ? [] : ACTION_COMMANDS).map((c) => ({ ...c, label: t(c.labelKey), run: () => { requestFabAction?.(c.fabKey); onClose(); } }));
     const patientCmds = (patients || []).map((p: Row) => ({
       id: `patient:${p.id}`,
       group: "Pacientes",
@@ -259,7 +263,7 @@ export default function CommandPalette({ open, onClose, onViewAsUser, currentAdm
       ...patientCmds,
       ...adminAccountCmds,
     ].filter(Boolean) as unknown as Command[];
-  }, [patients, query, noteHits, t, navigate, requestFabAction, openExpediente, openNoteById, onClose, adminAvailable, adminAccounts, adminCmds]);
+  }, [patients, query, noteHits, t, navigate, requestFabAction, openExpediente, openNoteById, onClose, adminAvailable, adminAccounts, adminCmds, readOnly]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) {

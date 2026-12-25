@@ -8,6 +8,7 @@ import { useSheetDrag } from "../hooks/useSheetDrag";
 import { useSheetExit } from "../hooks/useSheetExit";
 import { IconX, IconStar } from "./Icons";
 import { track } from "../lib/analytics";
+import { MONETIZATION_ENABLED } from "../config/monetization";
 import { haptic } from "../utils/haptics";
 import { SheetOverlay } from "./SheetOverlay";
 
@@ -141,7 +142,7 @@ export function RatingSheet({ open, onClose, promptKind = "day14_v1", userId }: 
       // Keep the sheet up for ~2.5s on success so the thank-you
       // copy registers; promoter (5★) variant gets a longer window
       // because it surfaces the referral CTA inline.
-      const dwell = stars === 5 ? 5000 : 2500;
+      const dwell = MONETIZATION_ENABLED && stars === 5 ? 5000 : 2500;
       setTimeout(() => animatedClose(), dwell);
     } catch {
       showToast(t("rating.sendError"), "error");
@@ -177,9 +178,9 @@ export function RatingSheet({ open, onClose, promptKind = "day14_v1", userId }: 
                 {t("rating.thanksTitle")}
               </div>
               <div style={{ fontSize: "var(--text-sm)", color: "var(--charcoal-md)", lineHeight: 1.5, marginBottom: 12 }}>
-                {stars === 5 ? t("rating.thanksPromoter") : t("rating.thanksBody")}
+                {MONETIZATION_ENABLED && stars === 5 ? t("rating.thanksPromoter") : t("rating.thanksBody")}
               </div>
-              {stars === 5 && (
+              {MONETIZATION_ENABLED && stars === 5 && (
                 <a
                   href="/#settings/referral"
                   className="btn btn-primary"

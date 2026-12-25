@@ -41,7 +41,7 @@ const PROFESSIONS = [
     rate: "Honorarios",
     title: "Software para psicólogos en México",
     titleShort: "Cardigan para psicólogos",
-    description: "La app para psicólogos en México: agenda, expediente, pagos y notas cifradas — todo en un solo lugar. 30 días gratis, sin tarjeta.",
+    description: "La app para psicólogos en México: agenda, expediente, pagos y notas cifradas — todo en un solo lugar. Gratis, sin tarjeta.",
     heroH1: "Tu consultorio, en un solo lugar.",
     heroLead: "Cardigan reúne agenda, expediente, pagos y notas cifradas para psicólogos en México. Pensado para que dediques menos tiempo a la administración y más a tus pacientes.",
     features: [
@@ -56,7 +56,7 @@ const PROFESSIONS = [
       { q: "¿Mis notas están seguras?", a: "Sí. Las notas se cifran de extremo a extremo con una contraseña que solo tú conoces. Ni Cardigan ni nadie en nuestro equipo puede leerlas. Cumplimos con la LFPDPPP." },
       { q: "¿Funciona en mi celular?", a: "Sí. Cardigan funciona en iPhone, iPad y Android — se instala como una app desde tu navegador en 10 segundos. También tiene una versión completa para escritorio." },
       { q: "¿Puedo exportar a mis pacientes?", a: "Sí. Desde Ajustes → Privacidad puedes descargar todos tus datos en formato JSON. Sin candados — son tus datos." },
-      { q: "¿Hay contrato?", a: "No. Es una suscripción mensual ($149 MXN) que puedes cancelar desde la app cuando quieras. Sin penalizaciones." },
+      { q: "¿Cuánto cuesta?", a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros." },
       { q: "¿Qué pasa si decido cancelar?", a: "Tus datos se quedan intactos. Si vuelves al mes siguiente, todo sigue donde lo dejaste — pacientes, notas, sesiones, pagos." },
     ],
     keyword: "software psicólogos méxico",
@@ -73,7 +73,7 @@ const PROFESSIONS = [
     rate: "Honorarios",
     title: "Software para nutriólogos en México",
     titleShort: "Cardigan para nutriólogos",
-    description: "La app para nutriólogos en México: agenda de consultas, importación de InBody, mediciones corporales, planes alimenticios y pagos — en un solo lugar. 30 días gratis.",
+    description: "La app para nutriólogos en México: agenda de consultas, importación de InBody, mediciones corporales, planes alimenticios y pagos — en un solo lugar. Gratis.",
     heroH1: "Lleva el control de tus pacientes y consultas.",
     heroLead: "Cardigan reúne agenda, historial nutricional, importación de InBody, mediciones corporales y pagos para nutriólogos en México. Menos hojas sueltas, más tiempo con tus pacientes.",
     features: [
@@ -90,7 +90,7 @@ const PROFESSIONS = [
       { q: "¿Puedo subir planes alimenticios y análisis?", a: "Sí. Sube PDFs, imágenes o Word a la ficha de cada paciente — quedan vinculados a su historial y se pueden consultar en cualquier momento." },
       { q: "¿Cardigan grafica el peso de mis pacientes?", a: "Sí. Captura las mediciones (peso, % grasa, músculo, perímetros) en cada consulta y verás el progreso en una gráfica automática, con deltas desde la primera medición. Si el paciente tiene escaneos InBody, la gráfica cambia entre métricas con un toque." },
       { q: "¿Funciona en mi celular?", a: "Sí. Se instala como app en iPhone, iPad y Android desde el navegador. También funciona perfecto en escritorio." },
-      { q: "¿Hay contrato?", a: "No. $149 MXN al mes, cancelas cuando quieras. Sin penalizaciones." },
+      { q: "¿Cuánto cuesta?", a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros." },
       { q: "¿Mis pacientes pueden ver su información?", a: "No. Cardigan es para ti — tus pacientes no tienen acceso. Si quieres compartirles algo, exportas el documento o se los envías por correo." },
     ],
     keyword: "software nutriólogos méxico",
@@ -107,7 +107,7 @@ const PROFESSIONS = [
     rate: "Tarifa",
     title: "App para entrenadores personales en México",
     titleShort: "Cardigan para entrenadores",
-    description: "La app para entrenadores personales en México: agenda, mediciones corporales, planes y pagos de tus clientes — en un solo lugar. 30 días gratis.",
+    description: "La app para entrenadores personales en México: agenda, mediciones corporales, planes y pagos de tus clientes — en un solo lugar. Gratis.",
     heroH1: "Tus clientes, sus mediciones, tus pagos. Todo junto.",
     heroLead: "Cardigan reúne agenda, mediciones corporales con gráficos de progreso, y cobros para entrenadores personales en México. Menos administración, más tiempo entrenando.",
     features: [
@@ -122,7 +122,7 @@ const PROFESSIONS = [
       { q: "¿Puedo registrar mediciones de cada cliente?", a: "Sí. Captura peso, % grasa, perímetros y fuerza en cada sesión. Cardigan grafica el progreso automáticamente y te dice cuánto ha cambiado desde la primera medición." },
       { q: "¿Manejo paquetes de varias sesiones?", a: "Sí. Puedes cobrar por sesión individual, por paquete (10 sesiones, 1 mes, etc.) o como suscripción mensual. Cardigan rastrea las sesiones consumidas vs. pagadas." },
       { q: "¿Funciona en el gimnasio sin internet?", a: "Sí. Cardigan guarda tu trabajo localmente y sincroniza cuando vuelves a tener señal." },
-      { q: "¿Hay contrato?", a: "No. $149 MXN al mes, cancelas cuando quieras." },
+      { q: "¿Cuánto cuesta?", a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros." },
       { q: "¿Es solo para entrenadores con consultorio?", a: "No. Cardigan funciona para entrenadores que trabajan a domicilio, en parques, en gimnasios o en línea — la modalidad de cada sesión se configura por separado." },
     ],
     keyword: "app entrenador personal méxico",
@@ -155,7 +155,7 @@ const PROFESSIONS = [
       { q: "¿Cómo registro las faltas?", a: "Cuando el alumno no asiste, marcas la clase como cancelada (con o sin cobro). Cardigan ajusta el balance automáticamente." },
       { q: "¿Puedo guardar partituras o audios?", a: "Sí. Adjunta archivos (PDF, audio, video, imágenes) a la bitácora de cada alumno. Quedan organizados por fecha." },
       { q: "¿Los padres pueden ver el avance?", a: "No directamente — Cardigan es solo para ti. Pero puedes exportar la bitácora cuando quieras compartirla." },
-      { q: "¿Hay contrato?", a: "No. $149 MXN al mes, cancelas cuando quieras." },
+      { q: "¿Cuánto cuesta?", a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros." },
     ],
     keyword: "app maestros música particulares",
   },
@@ -187,7 +187,7 @@ const PROFESSIONS = [
       { q: "¿Puedo manejar varios alumnos al mismo tiempo?", a: "Sí. Cardigan no tiene límite de alumnos. Cada uno tiene su propia bitácora, calendario y balance." },
       { q: "¿Cómo cobro a los padres?", a: "Cardigan rastrea quién pagó y quién no. Tú decides el método (efectivo, transferencia, etc.) — la app solo lleva la cuenta." },
       { q: "¿Puedo subir material a la bitácora?", a: "Sí. Adjunta PDFs, exámenes, fotos de la pizarra — todo organizado por fecha y alumno." },
-      { q: "¿Hay contrato?", a: "No. $149 MXN al mes, cancelas cuando quieras." },
+      { q: "¿Cuánto cuesta?", a: "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros." },
     ],
     keyword: "app tutores profesores particulares",
   },
@@ -326,7 +326,7 @@ function icon(name) {
 }
 
 const TRUST = [
-  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> 30 días gratis, sin tarjeta`,
+  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Gratis, sin tarjeta`,
   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Cumple LFPDPPP`,
   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Cancela cuando quieras`,
 ];
@@ -372,7 +372,7 @@ function professionPage(p) {
   "inLanguage": "es-MX",
   "offers": {
     "@type": "Offer",
-    "price": "149",
+    "price": "0",
     "priceCurrency": "MXN",
     "category": "Subscription",
     "availability": "https://schema.org/InStock"
@@ -440,12 +440,12 @@ function professionPage(p) {
 
     <section class="mkt-pricing" id="precios">
       <div class="mkt-container">
-        <h2 class="mkt-features-h">Un solo precio. Sin sorpresas.</h2>
-        <p class="mkt-features-sub">30 días gratis. Después decides.</p>
+        <h2 class="mkt-features-h">Gratis. Todo incluido.</h2>
+        <p class="mkt-features-sub">Sin tarjeta, sin periodo de prueba, sin cobros.</p>
         <div class="mkt-pricing-card">
-          <div class="mkt-pricing-name">Cardigan Pro</div>
-          <div class="mkt-pricing-amount"><strong>$149</strong><span>MXN / mes</span></div>
-          <div class="mkt-pricing-note">o $1,490 MXN al año (ahorra 17%)</div>
+          <div class="mkt-pricing-name">Cardigan</div>
+          <div class="mkt-pricing-amount"><strong>$0</strong><span>MXN</span></div>
+          <div class="mkt-pricing-note">Con todas las funciones</div>
           <ul class="mkt-pricing-list">
             <li>Acceso completo a todas las funciones</li>
             <li>${escapeHtml(p.client[0].toUpperCase() + p.client.slice(1))} ilimitados</li>
@@ -453,7 +453,7 @@ function professionPage(p) {
             <li>Notas y documentos por ${escapeHtml(p.clientS)}</li>
             <li>Recordatorios automáticos</li>
             <li>Sincronización con tu calendario</li>
-            <li>Cancela cuando quieras</li>
+            <li>Sin tarjeta y sin cobros</li>
           </ul>
           <a href="/" class="mkt-btn-primary" style="display:block">Comenzar gratis</a>
         </div>
@@ -477,7 +477,7 @@ function professionPage(p) {
     <section class="mkt-cta">
       <div class="mkt-container">
         <h2>Empieza hoy. Sin tarjeta.</h2>
-        <p>30 días gratis. Después $149 MXN al mes o $1,490 al año.</p>
+        <p>Gratis, con todas las funciones incluidas.</p>
         <a href="/" class="mkt-btn-primary">Comenzar gratis</a>
       </div>
     </section>
@@ -636,7 +636,7 @@ function articlePage(a) {
     <section class="mkt-cta">
       <div class="mkt-container">
         <h2>¿Te suena Cardigan?</h2>
-        <p>30 días gratis. Sin tarjeta.</p>
+        <p>Gratis, con todas las funciones. Sin tarjeta.</p>
         <a href="/" class="mkt-btn-primary">Comenzar gratis</a>
       </div>
     </section>

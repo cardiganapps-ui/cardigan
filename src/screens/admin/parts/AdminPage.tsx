@@ -15,7 +15,9 @@
    The section primitive renders as a `.admin-page-v2-section` card with
    its own optional sub-header and body. Pass `padded` for forms /
    activity feeds; leave the default for full-bleed tables. */
-export function AdminPage({ title, subtitle, actions, filters, children }: {
+export function AdminPage({ title, subtitle, actions, filters, detailOpen, children }: {
+  /** On phones a detail pane replaces the list; its header goes too. */
+  detailOpen?: boolean;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
@@ -23,7 +25,7 @@ export function AdminPage({ title, subtitle, actions, filters, children }: {
   children?: React.ReactNode;
 }) {
   return (
-    <div className="admin-page-v2">
+    <div className="admin-page-v2" data-detail-open={detailOpen || undefined}>
       {(title || subtitle || actions) && (
         <header className="admin-page-v2-header">
           <div className="admin-page-v2-header-row">

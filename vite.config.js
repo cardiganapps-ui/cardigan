@@ -70,7 +70,8 @@ export default defineConfig({
         // payload lean. The dynamic import still works at runtime —
         // the browser just fetches it on first HEIC upload instead
         // of paying the cost for every user upfront.
-        globIgnores: ['**/heic2any-*.js'],
+        // The Christmas page is a one-off visit, not part of the app.
+        globIgnores: ['**/heic2any-*.js', 'navidad/**'],
       },
     }),
     // Sentry sourcemap upload. Plugin order matters — must come AFTER

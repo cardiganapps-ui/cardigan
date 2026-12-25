@@ -18,6 +18,7 @@ import { AdminHealth } from "./AdminHealth";
 import { AdminMessages } from "./AdminMessages";
 import { AdminActivityDrawer } from "./parts/AdminActivityDrawer";
 import { AdminBottomTabs } from "./parts/AdminBottomTabs";
+import { MONETIZATION_ENABLED } from "../../config/monetization";
 
 const SECTIONS = [
   { key: "overview",    label: "Resumen",     icon: IconHome,        group: "insights" },
@@ -30,6 +31,11 @@ const SECTIONS = [
   { key: "audit",       label: "Auditoría",   icon: IconShield,      group: "ops" },
   { key: "health",      label: "Salud",       icon: IconActivity,    group: "ops" },
 ];
+
+// Sections about money we don't charge. Hidden from the menu while
+// Cardigan is free; the screens stay reachable by URL for old records.
+const PAID_SECTIONS = new Set(["revenue", "codes"]);
+const VISIBLE_SECTIONS = SECTIONS.filter((s) => MONETIZATION_ENABLED || !PAID_SECTIONS.has(s.key));
 
 const TITLE_BY_SECTION: Record<string, string> = {
   overview: "Resumen",
@@ -172,9 +178,15 @@ export function AdminLayout({ onViewAs, onLeaveAdmin, currentAdminId, onOpenPale
     };
   }, []);
 
-  const goSection = useCallback((section: string) => {
+  // Which filter Usuarios opens with. Set by the Resumen tiles ("En
+  // riesgo", "Sin activar"); any other way in resets it.
+  const [usersFilter, setUsersFilter] = useState("all");
+  const goSection = useCallback((section: string, filter?: string) => {
+    setUsersFilter(filter || "all");
     route.navigate(section);
   }, [route]);
+  const openUser = useCallback((uid: string) => route.navigate("users", uid), [route]);
+  const messageUser = useCallback((uid: string) => route.navigate("messages", uid), [route]);
 
   const handleViewAs = useCallback((uid: string) => {
     onViewAs?.(uid);
@@ -201,15 +213,15 @@ export function AdminLayout({ onViewAs, onLeaveAdmin, currentAdminId, onOpenPale
   if (!isMobile) {
     breadcrumbs.push({ label: "Admin", onClick: () => goSection("overview") });
     if (route.section === "users" && route.id) {
-      breadcrumbs.push({ label: "Usuarios", onClick: () => goSection("users") });
+      breadcrumbs.push({ label: "Usuarios", onClick: () => route.navigate("users") });
       breadcrumbs.push({ label: "Detalle" });
     } else {
       breadcrumbs.push({ label: TITLE_BY_SECTION[route.section] || "Resumen" });
     }
   }
 
-  const insightsSections = SECTIONS.filter(s => s.group === "insights");
-  const opsSections = SECTIONS.filter(s => s.group === "ops");
+  const insightsSections = VISIBLE_SECTIONS.filter(s => s.group === "insights");
+  const opsSections = VISIBLE_SECTIONS.filter(s => s.group === "ops");
 
   let pageTitle = TITLE_BY_SECTION[route.section] || "Resumen";
   if (route.section === "users" && route.id) pageTitle = "Detalle de usuario";
@@ -227,20 +239,22 @@ export function AdminLayout({ onViewAs, onLeaveAdmin, currentAdminId, onOpenPale
           onSelect={(uid: string) => route.navigate("users", uid)}
           onClearSelection={() => route.navigate("users")}
           onViewAs={handleViewAs}
+          onMessage={messageUser}
           currentAdminId={currentAdminId}
+          initialFilter={usersFilter}
         />
       );
       break;
     case "revenue":     body = <AdminRevenue />; break;
     case "acquisition": body = <AdminAcquisition />; break;
     case "codes":       body = <AdminCodes />; break;
-    case "messages":    body = <AdminMessages />; break;
+    case "messages":    body = <AdminMessages initialUserId={route.id || null} />; break;
     case "reports":     body = <AdminReports />; break;
     case "audit":       body = <AdminAudit />; break;
     case "health":      body = <AdminHealth />; break;
     case "overview":
     default:
-      body = <AdminOverview onJump={goSection} />;
+      body = <AdminOverview onJump={goSection} onOpenUser={openUser} currentAdminId={currentAdminId} />;
   }
 
   return (
@@ -313,7 +327,7 @@ export function AdminLayout({ onViewAs, onLeaveAdmin, currentAdminId, onOpenPale
               </button>
               {route.section === "users" && route.id && (
                 <button type="button"
-                  onClick={() => goSection("users")}
+                  onClick={() => route.navigate("users")}
                   className="admin-back-arrow"
                   aria-label="Volver">
                   <IconArrowLeft size={18} />
@@ -356,16 +370,18 @@ export function AdminLayout({ onViewAs, onLeaveAdmin, currentAdminId, onOpenPale
         <div className="admin-content">
           {/* The key on this wrapper restarts the fade animation on
               every section/id change so the body swap reads as
-              motion, not a hard cut. position:fixed shell can't ride
+              motion, not a hard cut. Usuarios keeps one key across
+              list and detail: remounting it on every tap would wipe
+              the search, filter and scroll position. position:fixed shell can't ride
               the global screen slide, so we add our own subtle cue. */}
-          <div className="admin-content-inner admin-page-fade" key={`${route.section}:${route.id || ""}`}>
+          <div className="admin-content-inner admin-page-fade" key={route.section === "users" ? `users:${usersFilter}` : `${route.section}:${route.id || ""}`}>
             {body}
           </div>
         </div>
       </main>
       <AdminBottomTabs
         section={route.section}
-        onChange={goSection}
+        onChange={(key) => goSection(key)}
         onMore={() => setDrawerOpen(true)}
         moreActive={drawerOpen}
       />

@@ -27,6 +27,7 @@ import { withSentry } from "./_sentry.js";
 import { getFlag } from "./_flags.js";
 import { rateLimit } from "./_ratelimit.js";
 import { isProUser } from "./_subscription.js";
+import { MONETIZATION_ENABLED } from "../src/config/monetization.js";
 import { CARDI_SYSTEM_PROMPT, buildCardiContext } from "../src/data/cardiKnowledge.js";
 import { TOOL_DEFINITIONS, executeTool } from "./_cardiTools.js";
 
@@ -104,7 +105,8 @@ async function handler(req: Row, res: Row) {
   // Pro gate — trial users do NOT pass (mirrors useSubscription's
   // isPro). The 403 carries an `action` field so the client can route
   // to the upgrade sheet instead of showing a generic error.
-  if (!(await isProUser(user))) {
+  // Skipped entirely while Cardigan is free: everyone has every feature.
+  if (MONETIZATION_ENABLED && !(await isProUser(user))) {
     return res.status(403).json({ error: "Cardi es una función Pro", action: "subscribe" });
   }
 

@@ -23,6 +23,15 @@ export const SubscriptionPanel = React.memo(function SubscriptionPanel({
       {/* ── CUENTA ── */}
       <div className="settings-label">{t("settings.sectionAccount")}</div>
       <div className="card" style={{ margin:"0 16px" }}>
+        {!MONETIZATION_ENABLED && (
+        <div className="settings-row" style={{ cursor: "default" }}>
+          <div className="settings-row-icon" style={{ color:"var(--teal-dark)" }}><IconSparkle size={18} /></div>
+          <div style={{ flex:1 }}>
+            <div className="settings-row-title">{t("settings.freePlanTitle")}</div>
+            <div className="settings-row-sub">{t("settings.freePlanSub")}</div>
+          </div>
+        </div>
+        )}
         {MONETIZATION_ENABLED && (
         <div className="settings-row" {...clickableProps(() => onOpenSheet("plan"))}>
           <div className="settings-row-icon" style={{ color:"var(--teal-dark)" }}><IconSparkle size={18} /></div>

@@ -33,7 +33,7 @@
 
     <!-- Schema.org structured data — surfaces in Google's rich results
          and lets the marketing page show up as a SoftwareApplication
-         with a price. Update Offer.price when the plan changes. -->
+         as free. Update Offer.price if a paid plan ever returns. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -46,9 +46,9 @@
       "screenshot": "https://cardigan.mx/og-image.png",
       "offers": {
         "@type": "Offer",
-        "price": "149",
+        "price": "0",
         "priceCurrency": "MXN",
-        "category": "Subscription",
+        "category": "Free",
         "availability": "https://schema.org/InStock"
       },
       "description": "App para terapeutas, nutriólogos, entrenadores y profesores particulares en México. Lleva el control de pacientes, agenda, pagos y notas.",
@@ -131,6 +131,14 @@
       "mainEntity": [
         {
           "@type": "Question",
+          "name": "¿Cuánto cuesta?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nada. Cardigan es completamente gratis, con todas las funciones incluidas. Sin tarjeta, sin periodo de prueba y sin cobros."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "¿Funciona en mi celular?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -158,7 +166,7 @@
           "name": "¿Hay contrato o permanencia?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ningún contrato. Pagas mes a mes (o anual con descuento) y cancelas en un toque desde la app cuando ya no la necesites."
+            "text": "Ninguno. Cardigan es gratis y tus datos son tuyos: puedes exportarlos cuando quieras."
           }
         },
         {
@@ -167,14 +175,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No. Cardigan es solo para ti. Tus pacientes nunca entran a la app — solo tú agendas y los recordatorios llegan al horario que elijas."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "¿Y si decido cancelar?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Tu cuenta se queda intacta. Puedes seguir leyendo todo en modo lectura, exportar tus datos, y reactivar cuando quieras."
           }
         }
       ]

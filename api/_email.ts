@@ -34,7 +34,7 @@ const FROM = "Cardigan <no-reply@cardigan.mx>";
 // when the feature is bursty (e.g. lifecycle cron loops).
 let _missingKeyReported = false;
 
-export async function sendTransactionalEmail({ to, subject, html, text }: Row): Promise<Row> {
+export async function sendTransactionalEmail({ to, subject, html, text, replyTo, headers }: Row): Promise<Row> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     if (!_missingKeyReported) {
@@ -63,6 +63,8 @@ export async function sendTransactionalEmail({ to, subject, html, text }: Row): 
         to: [to],
         subject,
         html: html || `<p>${text || ""}</p>`,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        ...(headers ? { headers } : {}),
         text: text || (html ? html.replace(/<[^>]+>/g, "") : ""),
       }),
     });

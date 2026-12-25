@@ -129,7 +129,7 @@ jobs:
 
   e2e:
     name: E2E smoke (playwright)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: this Playwright version has no Chromium for 26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -185,7 +185,7 @@ jobs:
   # of access. Single worker; the spec also self-skips on missing creds.
   e2e-staging:
     name: E2E money-write (staging, real auth)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: this Playwright version has no Chromium for 26.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

@@ -266,7 +266,7 @@ Agenda, pacientes, pagos y notas para tu consulta, en una sola app.
 
 **Full description (≤4000)** — reuse the App Store "Description" block in
 `docs/app-store-submission.md` (the `QUÉ PUEDES HACER` / `HECHO PARA TU
-PRÁCTICA` / `PRIVACIDAD` / `PRUEBA GRATIS` body). Drop the line that
+PRÁCTICA` / `PRIVACIDAD` / `GRATIS` body). Drop the line that
 mentions *Apple Calendar* phrasing if you want it Android-neutral —
 "Google Calendar / iCloud / Outlook" already covers it.
 

@@ -30,6 +30,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getServiceClient, getAuthUser } from "./_admin.js";
 import { getR2, BUCKET } from "./_r2.js";
 import { isProUser } from "./_subscription.js";
+import { MONETIZATION_ENABLED } from "../src/config/monetization.js";
 import { rateLimit } from "./_ratelimit.js";
 import { getFlag } from "./_flags.js";
 import { withSentry } from "./_sentry.js";
@@ -93,7 +94,8 @@ async function handler(req: Row, res: Row) {
     return res.status(503).json({ error: "OCR está pausado temporalmente." });
   }
 
-  if (!(await isProUser(user))) {
+  // Skipped entirely while Cardigan is free: everyone has every feature.
+  if (MONETIZATION_ENABLED && !(await isProUser(user))) {
     return res.status(403).json({ error: "OCR de recibos es una función Pro", action: "subscribe" });
   }
 
