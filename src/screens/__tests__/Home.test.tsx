@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { renderWithCardigan } from "../../test/renderWithCardigan";
 import { formatMXN } from "../../utils/format";
+import { formatShortDate } from "../../utils/dates";
 import { PATIENT_STATUS } from "../../data/constants";
 import { Home } from "../Home";
 
@@ -42,12 +43,15 @@ const patients = [
   { id: "p3", name: "Zoe Potencial", initials: "ZP", amountDue: 5000, paid: 0, credit: 0, status: PATIENT_STATUS.POTENTIAL, colorIdx: 2 },
 ];
 
-// Payment this month (counts) + one from last year (excluded).
+// Paid this month (counts), last year (excluded), and last month but typed in
+// today (excluded: the card goes by payment date, like Finanzas).
 const now = new Date();
 const lastYear = new Date(now.getFullYear() - 1, now.getMonth(), 15);
+const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 15);
 const payments = [
-  { id: "pay1", amount: 800, date: "1-Ene", created_at: now.toISOString() },
-  { id: "pay-old", amount: 9999, date: "1-Ene", created_at: lastYear.toISOString() },
+  { id: "pay1", amount: 800, date: formatShortDate(now), created_at: now.toISOString() },
+  { id: "pay-old", amount: 9999, date: formatShortDate(lastYear), created_at: lastYear.toISOString() },
+  { id: "pay-late", amount: 7777, date: formatShortDate(lastMonth), created_at: now.toISOString() },
 ];
 
 function renderHome(ctx = {}) {

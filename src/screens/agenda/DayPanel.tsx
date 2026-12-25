@@ -1,3 +1,4 @@
+import { formatDate } from "../../utils/format";
 import { collapseGroupOccurrences } from "../../utils/groups";
 import { formatShortDate } from "../../utils/dates";
 import { GroupSessionRow } from "../../components/GroupSessionRow";
@@ -21,19 +22,20 @@ export function DayPanel({ panelDate, onSelectSession, upcomingSessions, filterP
   onSwipeComplete?: (s: Row) => void;
   groupsById?: Map<string, Row>;
 }) {
-  const { t, strings } = useT();
-  const DOW = strings.daysShort;
+  const { t } = useT();
   const dateStr = formatShortDate(panelDate);
   const daySessionsRaw = sortByTime(upcomingSessions.filter((s: Row) => s.date === dateStr));
   // Collapse group occurrences into one tile each — except in bulk-select
   // mode, where per-session rows are needed for individual selection.
   const daySessions = selectionMode ? daySessionsRaw : collapseGroupOccurrences(daySessionsRaw, groupsById);
-  const dayName = DOW[(panelDate.getDay() + 6) % 7];
+  // "Viernes 25 de diciembre" — es-MX puts a comma after the weekday.
+  const long = formatDate(panelDate, "dayLong").replace(",", "");
+  const dayLabel = long.charAt(0).toUpperCase() + long.slice(1);
 
   return (
     <>
       <div style={{ padding:"0 16px 4px", maxWidth:760, marginInline:"auto" }}>
-        <div style={{ fontFamily:"var(--font-d)", fontSize:"var(--text-md)", fontWeight:800, color:"var(--charcoal)", marginBottom:2 }}>{dayName} {dateStr}</div>
+        <div style={{ fontFamily:"var(--font-d)", fontSize:"var(--text-md)", fontWeight:800, color:"var(--charcoal)", marginBottom:2 }}>{dayLabel}</div>
         <div style={{ fontSize:"var(--text-sm)", color:"var(--charcoal-xl)", marginBottom:10 }}>{daySessions.length===0 ? t("sessions.noSessions") : t("sessions.sessionsCount", { count: daySessions.length })}</div>
       </div>
       <div style={{ padding:"0 16px 12px", maxWidth:760, marginInline:"auto" }}>

@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { getClientColor } from "../../data/seedData";
-import { IconCheck } from "../../components/Icons";
+import { IconChevronRight, IconCheck } from "../../components/Icons";
 import { isTutorSession, isInterviewSession, tutorDisplayInitials, statusClass, railClass } from "../../utils/sessions";
 import { SESSION_STATUS } from "../../data/constants";
 import { SwipeRevealRow } from "../../components/SwipeRevealRow";
@@ -104,7 +104,7 @@ export const SessionRow = memo(function SessionRow({ s, onClick, compact, select
         }}>
           {selected && <IconCheck size={12} />}
         </span>
-      ) : !compact ? <span className="row-chevron">›</span> : null}
+      ) : !compact ? <span className="row-chevron"><IconChevronRight size={16} /></span> : null}
     </div>
   );
   if (!swipeEnabled) return rowBody;

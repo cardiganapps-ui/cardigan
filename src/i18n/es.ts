@@ -556,7 +556,7 @@ export default {
     savePayment: "Guardar pago",
     specifyMethod: "Especificar m\u00e9todo",
     deletePayment: "Eliminar",
-    groupByClient: "Agrupar por cliente",
+    groupByClient: "Agrupar por {client.s}",
     sortOrder: "Orden",
     newest: "M\u00e1s reciente",
     oldest: "M\u00e1s antiguo",

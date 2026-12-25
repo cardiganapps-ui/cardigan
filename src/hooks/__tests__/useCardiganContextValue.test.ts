@@ -18,7 +18,7 @@ import { renderHook, cleanup } from "@testing-library/react";
 // passed through as-is (we feed ISO strings directly) and "today" is
 // pinned.
 vi.mock("../../utils/dates", () => ({
-  shortDateToISO: (d: string) => d,
+  rowISO: (row: { date: string }) => row.date,
   todayISO: () => "2026-06-23",
 }));
 

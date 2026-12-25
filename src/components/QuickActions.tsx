@@ -8,6 +8,7 @@ import { NoteEditor } from "./NoteEditor";
 import { QuickCaptureSheet } from "./notes/QuickCaptureSheet";
 import { useCardigan } from "../context/CardiganContext";
 import { useEscape } from "../hooks/useEscape";
+import { useTuckOnScroll } from "../hooks/useTuckOnScroll";
 import { useT } from "../i18n/index";
 import { haptic } from "../utils/haptics";
 
@@ -34,6 +35,7 @@ export function QuickActions() {
   const isPro = !!subscription?.isPro;
   const actions = ACTIONS.filter(a => a.key !== "group" || groupsEnabled !== false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const tucked = useTuckOnScroll() && !menuOpen;
   // Escape / Android hardware back close the open FAB menu like any
   // other overlay (shared stack — see useEscape / nativeBackButton).
   useEscape(menuOpen ? () => setMenuOpen(false) : null);
@@ -90,7 +92,7 @@ export function QuickActions() {
         </div>
       )}
       <button
-        className={`fab ${menuOpen ? "fab-open" : ""}`}
+        className={`fab ${menuOpen ? "fab-open" : ""} ${tucked ? "fab-tucked" : ""}`}
         onClick={() => { haptic.tap(); setMenuOpen(o => !o); }}
         aria-label={menuOpen ? t("close") : t("add")}
       >
