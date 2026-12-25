@@ -263,7 +263,7 @@ export default function CommandPalette({ open, onClose, onViewAsUser, currentAdm
       ...patientCmds,
       ...adminAccountCmds,
     ].filter(Boolean) as unknown as Command[];
-  }, [patients, query, noteHits, t, navigate, requestFabAction, openExpediente, openNoteById, onClose, adminAvailable, adminAccounts, adminCmds]);
+  }, [patients, query, noteHits, t, navigate, requestFabAction, openExpediente, openNoteById, onClose, adminAvailable, adminAccounts, adminCmds, readOnly]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) {

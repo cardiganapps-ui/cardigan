@@ -56,7 +56,8 @@ describe("AppBanners", () => {
     expect(container.querySelector(".app-banner--readonly")).not.toBeNull();
     fireEvent.click(container.querySelector(".app-banner-action--readonly") as HTMLButtonElement);
     expect(props.setViewAsUserId).toHaveBeenCalledWith(null);
-    expect(props.setScreen).toHaveBeenCalledWith("admin");
+    // The whole target: a bare "admin" would land on the overview.
+    expect(props.setScreen).toHaveBeenCalledWith("admin/users/abc");
     expect(ref.current).toBeNull();
   });
 
