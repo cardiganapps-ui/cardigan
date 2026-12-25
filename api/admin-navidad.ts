@@ -29,6 +29,13 @@ const KIND = "navidad_2026";
 const BATCH = 12;
 const PAUSE_MS = 550; // Resend allows two a second
 const SITE = "https://cardigan.mx";
+/** Included at the owner's request (25 Dec 2026) although one never
+ *  confirmed their address and the other's Apple relay had bounced.
+ *  Opt-outs, spam complaints and blocks still apply to them. */
+const INCLUDE_ANYWAY = new Set([
+  "4eb3762c-681e-48f4-9267-92bd1a49208e",
+  "1261b0eb-f742-408f-a233-b4888746b528",
+]);
 
 interface Person {
   userId: string;
@@ -109,12 +116,13 @@ async function loadPeople(svc: Row, adminId: string): Promise<Person[]> {
 
     const email = String(u.email || "");
     const event = lastEvent.get(email.toLowerCase())?.type;
+    const asked = INCLUDE_ANYWAY.has(u.id);
     const reason = u.id === adminId ? "Es tu cuenta"
       : !email ? "Sin correo"
-      : !u.email_confirmed_at ? "Nunca confirmó su correo"
+      : !u.email_confirmed_at && !asked ? "Nunca confirmó su correo"
       : u.banned_until && new Date(u.banned_until).getTime() > Date.now() ? "Cuenta bloqueada"
       : kinds.has(OPT_OUT_KIND) ? "Pidió no recibir correos"
-      : event === "email.bounced" ? "Su correo rebota"
+      : event === "email.bounced" && !asked ? "Su correo rebota"
       : event === "email.complained" ? "Marcó un correo como spam"
       : portalUsers.has(u.id) && !profession.get(u.id) ? "Es paciente de un usuario"
       : null;
