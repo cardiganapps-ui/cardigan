@@ -12,7 +12,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import './lib/nativeFetch'
 import './lib/skewProtection'
 import { installBodyScrollLock } from './lib/bodyScrollLock'
-import { isNative } from './lib/platform'
+import { startUpdates } from './lib/appUpdate'
 import { initNativeShell } from './lib/nativeBoot'
 import { initNativeDeepLinks } from './lib/nativeDeepLinks'
 import { initNativeBackButton } from './lib/nativeBackButton'
@@ -77,97 +77,6 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-/* ── Service Worker: aggressive update checks + opt-in activation ──
-   We check for new SWs on every focus and every 30 min, but instead of
-   activating them automatically (which would reload mid-action), we
-   surface a "Actualización disponible" toast via UpdatePrompt. The
-   user taps it → we post {type:'SKIP_WAITING'} to the waiting SW →
-   sw.js calls skipWaiting + clients.claim → controllerchange fires →
-   we reload. `updateViaCache: 'none'` stops iOS from serving /sw.js
-   out of HTTP cache, so reg.update() actually hits the network.
-
-   Skipped inside Capacitor: the native shell ships its own embedded
-   bundle and OS-level update path; a SW would just precache assets the
-   WebView already has on disk. */
-if ('serviceWorker' in navigator && !isNative()) {
-  window.addEventListener('load', async () => {
-    const reg = await navigator.serviceWorker.register('/sw.js', {
-      scope: '/',
-      updateViaCache: 'none',
-    });
-
-    // When a new SW takes over, reload to pick up fresh assets — but
-    // only when there was already a controller at page load. On a
-    // first-ever visit the SW installs/activates and grabs the tab,
-    // which fires controllerchange too; reloading then made the
-    // landing page randomly refresh during the user's first sign-in
-    // attempt. Returning visits still reload as designed.
-    let hadInitialController = !!navigator.serviceWorker.controller;
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // First-ever visit: the SW installs and claims the tab, firing
-      // controllerchange once with no prior controller — suppress that
-      // reload. But FLIP the flag so a LATER genuine update in the same
-      // session (tap-to-update) still reloads; leaving it captured-false
-      // wedged the update handshake for the rest of the session.
-      // (bug-hunt: hadInitialController captured once)
-      if (!hadInitialController) { hadInitialController = true; return; }
-      if (!refreshing) { refreshing = true; window.location.reload(); }
-    });
-
-    // Announce a waiting SW to the app so it can render the update toast.
-    // Only counts as an "update" when there's already a controller — the
-    // very first SW install on a fresh visit shouldn't prompt a reload.
-    // Idempotent: the announcedSet guards against re-announcing the same
-    // SW when multiple listeners fire (e.g. updatefound AND the
-    // reg.installing self-check on startup).
-    const announcedSet = new WeakSet<ServiceWorker>();
-    const announce = (sw: ServiceWorker | null) => {
-      if (!sw || !navigator.serviceWorker.controller) return;
-      if (announcedSet.has(sw)) return;
-      announcedSet.add(sw);
-      window.dispatchEvent(new CustomEvent('cardigan-update-ready', { detail: sw }));
-    };
-
-    // Track a SW through its lifecycle. Idempotent — calling twice for
-    // the same SW just re-attaches a listener that fires once on its
-    // terminal state; the announcedSet guard above dedupes the event.
-    const track = (sw: ServiceWorker | null) => {
-      if (!sw) return;
-      if (sw.state === 'installed') { announce(sw); return; }
-      sw.addEventListener('statechange', () => {
-        if (sw.state === 'installed') announce(sw);
-      });
-    };
-
-    // Pick up anything we missed: the `updatefound` event fires while
-    // `register()` is still pending (before our `.then()` handler runs),
-    // so by the time we'd attach a listener it's already too late on
-    // some browsers. Read `reg.installing` / `reg.waiting` directly at
-    // hydration time — that's the authoritative state.
-    const drainState = () => {
-      if (reg.waiting) announce(reg.waiting);
-      if (reg.installing) track(reg.installing);
-    };
-    drainState();
-
-    reg.addEventListener('updatefound', () => track(reg.installing));
-
-    // Check for updates when the app regains focus (iOS standalone wakeup).
-    // Re-drain afterward — if a prior update check produced a waiting SW
-    // that we missed announcing, this recovers it without a reload.
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
-      reg.update().then(drainState).catch(() => {});
-    });
-
-    // Safety net: poll every 30 minutes — but only while the tab is
-    // actually visible, so a backgrounded standalone PWA isn't firing
-    // update checks every half hour forever. (visibilitychange above
-    // already covers the foreground-on-wake case.)
-    setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      reg.update().then(drainState).catch(() => {});
-    }, 30 * 60 * 1000);
-  });
-}
+// Latest version on every load, and quietly afterwards. No-op in the
+// store apps, which update through the stores.
+startUpdates()

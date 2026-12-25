@@ -612,7 +612,7 @@ function AppShell({ user, signOut, refreshUser, demo, demoHasAccount, theme }: A
      The end-of-visit toast (fired below from onMarkCompleted) routes
      into this so the user can schedule the next consult with one tap
      from the toast, regardless of which screen they're on. */
-  // Foreground toast surfacing — post-SW-reload confirmation + native
+  // Foreground toast surfacing — post-update confirmation + native
   // foreground-push relay. Extracted to useForegroundToasts.
   useForegroundToasts({ showSuccess, showToast });
   // Surface mutationError from the data layer as a persistent,

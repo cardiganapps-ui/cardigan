@@ -1,8 +1,8 @@
 /* ── Cardigan Service Worker ──
    Custom SW using injectManifest strategy.
-   Handles: Workbox precaching, runtime caching, push notifications. */
+   Handles: the app shell (swShell.ts), runtime caching, push notifications. */
 
-import { precacheAndRoute, type PrecacheEntry } from "workbox-precaching";
+import { serveApp, type AppFile } from "./swShell";
 import { registerRoute } from "workbox-routing";
 import { NetworkFirst, CacheFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
@@ -12,7 +12,7 @@ import { getPushState, putPushState } from "./pushStore";
 // the precise type (+ the manifest vite-plugin-pwa injects) so every
 // self.* call and the addEventListener event payloads type-check.
 declare const self: ServiceWorkerGlobalScope & {
-  __WB_MANIFEST: Array<string | PrecacheEntry>;
+  __WB_MANIFEST: Array<string | AppFile>;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -32,23 +32,9 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return arr;
 }
 
-// ── Precache manifest (injected by vite-plugin-pwa at build time) ──
-precacheAndRoute(self.__WB_MANIFEST);
-
-// ── Update lifecycle ──
-// New SWs stay in "waiting" state until the user explicitly opts in
-// via the UpdatePrompt toast — clicking it posts {type:"SKIP_WAITING"}
-// which calls skipWaiting() below. clients.claim() in activate then
-// takes over all open tabs, which fires `controllerchange` on each
-// client and triggers the reload wired up in main.tsx.
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
-});
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
-});
+// ── The app itself: newest version on every load, saved for offline ──
+// The file list is injected by vite-plugin-pwa at build time.
+serveApp(self, self.__WB_MANIFEST);
 
 // ── Background Sync nudge for the offline mutation queue ──
 // When the page enqueues a mutation while offline (or after a
