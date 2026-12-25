@@ -231,7 +231,6 @@ export function QuickStartSheet({ onClose }: { onClose: () => void }) {
             <label className="input-label" htmlFor="qs-rate">{t("quickStart.rateLabel")}</label>
             <MoneyInput id="qs-rate" value={defaults.rate} placeholder={t("patients.ratePlaceholder")}
               aria-invalid={nudge && needsRate && defaults.rate === ""}
-              className={nudge && needsRate && defaults.rate === "" ? "input-error" : undefined}
               onChange={e => setDefaults(d => ({ ...d, rate: e.target.value }))} />
           </div>
           <div className="input-group">
