@@ -4,6 +4,7 @@
    GET                       → { recipients: [{ userId, name, segment, status, reason }] }
    GET  ?preview=<uid>&assets=<origin> → { subject, html }
    POST { action: "test", userId }     → sends that version to the admin
+   POST { action: "tests" }            → sends the admin one of each version
    POST { action: "send" }             → sends the next batch
                                          → { sent, failed, remaining }
 
@@ -153,6 +154,11 @@ async function deliver(to: string, data: NavidadData, prefix = ""): Promise<Row>
   });
 }
 
+/** A test is a real person's email in the admin's inbox. Its unsubscribe
+ *  link must be the admin's: tapping it there would otherwise opt that
+ *  person out. */
+const asTest = (p: Person, adminId: string): NavidadData => ({ ...p.data, unsubscribeUrl: unsubscribeUrl(adminId) });
+
 async function handler(req: Row, res: Row) {
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const admin = await requireAdmin(req, res);
@@ -179,7 +185,7 @@ async function handler(req: Row, res: Row) {
   }
 
   const { action, userId } = req.body || {};
-  if (action !== "test" && action !== "send") return res.status(400).json({ error: "Invalid action" });
+  if (action !== "test" && action !== "tests" && action !== "send") return res.status(400).json({ error: "Invalid action" });
   if (!(await artworkIsLive())) {
     return res.status(409).json({ error: "La tarjeta aún no está publicada en cardigan.mx. Publica los cambios y vuelve a intentarlo." });
   }
@@ -187,8 +193,24 @@ async function handler(req: Row, res: Row) {
   if (action === "test") {
     const p = people.find((x) => x.userId === userId) || people.find((x) => x.userId === admin.id);
     if (!p || !admin.email) return res.status(400).json({ error: "No recipient" });
-    const r = await deliver(admin.email, p.data, "[Prueba] ");
+    const r = await deliver(admin.email, asTest(p, admin.id), "[Prueba] ");
     return r.ok ? res.status(200).json({ ok: true }) : res.status(502).json({ error: r.error });
+  }
+
+  if (action === "tests") {
+    if (!admin.email) return res.status(400).json({ error: "No recipient" });
+    // The fullest account of each kind shows the most of the design.
+    const samples = (["active", "paused", "fresh"] as NavidadSegment[])
+      .map((s) => people.filter((p) => p.segment === s && !p.reason).sort((a, b) => b.data.sessions - a.data.sessions)[0])
+      .filter(Boolean);
+    let sent = 0;
+    for (const p of samples) {
+      const r = await deliver(admin.email, asTest(p, admin.id), `[Prueba ${sent + 1} de ${samples.length}] `);
+      if (!r.ok) return res.status(502).json({ error: sent ? `Se enviaron ${sent} de ${samples.length}. ${r.error}` : r.error });
+      sent += 1;
+      await new Promise((ok) => setTimeout(ok, PAUSE_MS));
+    }
+    return res.status(200).json({ sent });
   }
 
   const pending = people.filter((p) => p.status === "pending");

@@ -306,7 +306,7 @@ export async function fetchNavidad(): Promise<NavidadRecipient[]> {
 export async function fetchNavidadPreview(userId: string): Promise<{ subject: string; html: string }> {
   return adminGet(`/api/admin-navidad?preview=${encodeURIComponent(userId)}&assets=${encodeURIComponent(window.location.origin)}`);
 }
-export async function postNavidad(body: { action: "test" | "send"; userId?: string }): Promise<Row> {
+export async function postNavidad(body: { action: "test" | "tests" | "send"; userId?: string }): Promise<Row> {
   const res = await fetch("/api/admin-navidad", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || "No se pudo enviar");
