@@ -151,6 +151,10 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default list also asks for the old "tools" package, which
+          # Google removed; sdkmanager then fails before the build starts.
+          packages: 'platform-tools'
 
       - name: Install dependencies
         run: npm ci

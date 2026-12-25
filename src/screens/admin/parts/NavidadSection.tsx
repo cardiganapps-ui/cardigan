@@ -27,7 +27,7 @@ export function NavidadSection() {
   const current = picked || pending[0]?.userId || list[0]?.userId || "";
   const [preview, setPreview] = useState<{ id: string; subject: string; html: string } | null>(null);
   const [previewError, setPreviewError] = useState("");
-  const [busy, setBusy] = useState<"test" | "send" | null>(null);
+  const [busy, setBusy] = useState<"test" | "tests" | "send" | null>(null);
   const [armed, setArmed] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -46,6 +46,15 @@ export function NavidadSection() {
     try {
       await postNavidad({ action: "test", userId: current });
       setMessage({ ok: true, text: "Te enviamos la prueba. Revisa tu correo." });
+    } catch (e) { setMessage({ ok: false, text: (e as Error).message }); }
+    finally { setBusy(null); }
+  };
+
+  const sendTests = async () => {
+    setBusy("tests"); setMessage(null);
+    try {
+      const r = await postNavidad({ action: "tests" });
+      setMessage({ ok: true, text: `Te enviamos ${r.sent} pruebas, una de cada versión. Revisa tu correo.` });
     } catch (e) { setMessage({ ok: false, text: (e as Error).message }); }
     finally { setBusy(null); }
   };
@@ -95,8 +104,11 @@ export function NavidadSection() {
             </select>
             {shown && <p className="admin-note">Asunto: <strong>{shown.subject}</strong></p>}
             <div className="admin-campaign-actions">
+              <button type="button" className="btn btn-secondary" disabled={!!busy || !current} onClick={sendTests}>
+                {busy === "tests" ? "Enviando…" : "Enviarme las 3 versiones"}
+              </button>
               <button type="button" className="btn btn-secondary" disabled={!!busy || !current} onClick={sendTest}>
-                {busy === "test" ? "Enviando…" : "Enviarme esta prueba"}
+                {busy === "test" ? "Enviando…" : "Enviarme solo esta"}
               </button>
               <button type="button" className={`btn ${armed ? "btn-danger" : "btn-primary"}`} disabled={!!busy || pending.length === 0} onClick={sendAll}>
                 {busy === "send" ? "Enviando…"

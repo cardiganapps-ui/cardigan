@@ -183,6 +183,18 @@ describe("sending", () => {
     expect(db.t.lifecycle_emails.filter((r) => r.kind === "navidad_2026")).toHaveLength(0);
   });
 
+  it("sends the admin one test of each version, never with someone else's unsubscribe link", async () => {
+    expect((await call(admin, { method: "POST", body: { action: "tests" } })).body).toEqual({ sent: 3 });
+    expect(db.mails.map((m) => m.to)).toEqual(Array(3).fill("admin@example.com"));
+    expect(db.mails.map((m) => m.subject.slice(0, 15))).toEqual(["[Prueba 1 de 3]", "[Prueba 2 de 3]", "[Prueba 3 de 3]"]);
+    await call(admin, { method: "POST", body: { action: "test", userId: id(2) } });
+    for (const m of db.mails) {
+      expect(m.headers["List-Unsubscribe"]).toBe(`<${unsubscribeUrl(id(0))}>`);
+      for (const n of [1, 2, 3, 7]) expect(m.html + m.text).not.toContain(id(n));
+    }
+    expect(db.t.lifecycle_emails.filter((r) => r.kind === "navidad_2026")).toHaveLength(0);
+  });
+
   it("refuses to send while the pictures aren't on the live site", async () => {
     db.live = false;
     expect((await call(admin, { method: "POST", body: { action: "send" } })).code).toBe(409);
