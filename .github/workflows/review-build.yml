@@ -3,6 +3,7 @@ name: Review build
 on:
   push:
     branches: [claude/review-build]
+permissions: { contents: write }
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -13,5 +14,8 @@ jobs:
         with: { node-version: "20", cache: "npm" }
       - run: npm ci --no-audit --no-fund
       - run: npm run build:e2e
-      - uses: actions/upload-artifact@v4
-        with: { name: dist, path: dist, retention-days: 2 }
+      - run: |
+          echo '{"git":{"deploymentEnabled":false}}' > dist/vercel.json
+          cd dist && git init -q -b review-dist && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "review build [skip ci]"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" review-dist
