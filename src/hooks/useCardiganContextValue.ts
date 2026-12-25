@@ -33,6 +33,8 @@ type Row = any;
 export interface CardiganContextValueDeps {
   data: CardiganData;
   readOnly: boolean;
+  /** Admin "view as user". */
+  viewingAs?: boolean;
   subscription: Row;
   requirePro: (feature?: string) => void;
   withUndoableDelete: (softFn: Row, label: string) => (...args: Row[]) => Promise<Row>;
@@ -83,7 +85,7 @@ export interface CardiganContextValueDeps {
 
 export function useCardiganContextValue(deps: CardiganContextValueDeps) {
   const {
-    data, readOnly, subscription, requirePro, withUndoableDelete,
+    data, readOnly, viewingAs = false, subscription, requirePro, withUndoableDelete,
     noteCrypto, profession, accentTheme, fontScale, userProfile, groupsEnabled, setGroupsEnabled,
     user, userName, userInitial,
     openRecordPaymentModal, openEditPaymentModal, openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet,
@@ -125,6 +127,9 @@ export function useCardiganContextValue(deps: CardiganContextValueDeps) {
     uploadDocument: subscription?.isPro
       ? data.uploadDocument
       : async () => { requirePro("documents"); return null; },
+    getDocumentUrl: viewingAs
+      ? async () => { showToast(t("admin.viewingAsFiles"), "info"); return null; }
+      : data.getDocumentUrl,
     // The four everyday destructive actions go through the undoable
     // wrapper: optimistic remove + "Deshacer" toast + 3s commit
     // window. Recurring-template delete stays straight-through —
@@ -248,7 +253,7 @@ export function useCardiganContextValue(deps: CardiganContextValueDeps) {
       pendingExpedienteRef.current = null;
       return v;
     },
-  }), [admin, data, noteCrypto, profession, accentTheme, fontScale, userProfile.setProfessionLocal, user, userName, userInitial, readOnly, subscription, requirePro, updateSessionStatus, patients, upcomingSessions, openQuickSchedule, t, openRecordPaymentModal, openEditPaymentModal, openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet, showSuccess, showToast, online, withUndoableDelete, groupsEnabled, setGroupsEnabled, navigate, setScreen, setDrawerOpen, pushLayer, popLayer, removeLayer, setHideFab, setHideBottomTabs, setPendingFabAction, setActivationShareOpen, pendingAgendaViewRef, pendingExpedienteRef, pendingNoteOpenRef]);
+  }), [admin, data, noteCrypto, profession, accentTheme, fontScale, userProfile.setProfessionLocal, user, userName, userInitial, readOnly, viewingAs, subscription, requirePro, updateSessionStatus, patients, upcomingSessions, openQuickSchedule, t, openRecordPaymentModal, openEditPaymentModal, openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet, showSuccess, showToast, online, withUndoableDelete, groupsEnabled, setGroupsEnabled, navigate, setScreen, setDrawerOpen, pushLayer, popLayer, removeLayer, setHideFab, setHideBottomTabs, setPendingFabAction, setActivationShareOpen, pendingAgendaViewRef, pendingExpedienteRef, pendingNoteOpenRef]);
 
   // ── UI slice ──
   // ONLY the fast-changing navigation / UI STATE — the nav ACTIONS moved to

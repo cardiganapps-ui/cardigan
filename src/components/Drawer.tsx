@@ -37,11 +37,13 @@ const VELOCITY_THRESHOLD = 0.3;
 
 interface NavItem { id: string; section?: string; iconId?: string }
 
-export function Drawer({ screen, setScreen, onClose, user, signOut, open, swipeProgress = 0, onReportBug }: {
+export function Drawer({ screen, setScreen, onClose, user, viewingAs = false, signOut, open, swipeProgress = 0, onReportBug }: {
   screen?: string;
   setScreen: (id: string) => void;
   onClose: () => void;
   user?: { email?: string; user_metadata?: { full_name?: string; avatar?: { kind?: string | null; value?: unknown } | null } } | null;
+  /** Admin "view as": hides Cardi and sign-out, which act on the admin. */
+  viewingAs?: boolean;
   signOut: () => void;
   open?: boolean;
   swipeProgress?: number;
@@ -49,8 +51,8 @@ export function Drawer({ screen, setScreen, onClose, user, signOut, open, swipeP
 }) {
   const { t } = useT();
   const { subscription, groupsEnabled } = useCardiganMain();
-  const principal = (navItems as NavItem[]).filter(n => n.section === "principal" && (n.id !== "groups" || groupsEnabled !== false));
-  const cuenta    = (navItems as NavItem[]).filter(n => n.section === "cuenta");
+  const principal = (navItems as NavItem[]).filter(n => n.section === "principal" && (n.id !== "groups" || groupsEnabled !== false) && !(viewingAs && n.id === "cardi"));
+  const cuenta    = (navItems as NavItem[]).filter(n => n.section === "cuenta" && !(viewingAs && n.id === "cardi"));
   const handleNav = (id: string) => { setScreen(id); onClose(); };
   // Tapping the plan card jumps to Settings → Suscripción sheet. The
   // sheet is owned by Settings.jsx, so we navigate to the screen and
@@ -292,10 +294,12 @@ export function Drawer({ screen, setScreen, onClose, user, signOut, open, swipeP
                 <span className="drawer-item-label">{t("bugReport.title")}</span>
               </button>
             )}
-            <button className="drawer-item" onClick={() => setConfirmSignOut(true)}>
-              <div className="drawer-item-icon"><IconLogOut size={18} /></div>
-              <span className="drawer-item-label">{t("nav.signOut")}</span>
-            </button>
+            {!viewingAs && (
+              <button className="drawer-item" onClick={() => setConfirmSignOut(true)}>
+                <div className="drawer-item-icon"><IconLogOut size={18} /></div>
+                <span className="drawer-item-label">{t("nav.signOut")}</span>
+              </button>
+            )}
             <ConfirmDialog
               open={confirmSignOut}
               title={t("nav.signOut")}

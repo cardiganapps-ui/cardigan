@@ -109,3 +109,10 @@ export function relativeDays(iso: string | null | undefined, now: number = Date.
   if (d < 60) return `hace ${d} d`;
   return `hace ${Math.floor(d / 30)} meses`;
 }
+
+export const STATUS_LABEL: Record<UserStatus, string> = {
+  active: "Activo",
+  at_risk: "En riesgo",
+  inactive: "Inactivo",
+  not_activated: "Sin activar",
+};

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AdminPage } from "./parts/AdminPage";
-import { StatusBadge, STATUS_LABEL } from "./parts/AccountBadge";
+import { StatusBadge } from "./parts/AccountBadge";
+import { STATUS_LABEL } from "../../utils/adminActivity";
 import { copyEmails } from "./parts/copyEmails";
 import { adminNotify, fetchAllAccounts } from "../../lib/adminApi";
 import type { AdminAccount } from "../../lib/adminApi";

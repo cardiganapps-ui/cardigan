@@ -1676,6 +1676,8 @@ const en: EnDict = {
   admin: {
     title: "Admin Panel",
     readOnly: "Read-only mode — viewing as another user",
+    viewingAs: "Viewing {name}'s account. Read-only.",
+    viewingAsFiles: "For privacy, only the user can open their files.",
     exit: "Exit",
     viewAs: "View as",
     accounts: "{count} registered account{plural}",

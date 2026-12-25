@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { loadCachedData, saveCachedData } from "../lib/dataCache";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { loadCachedData, saveCachedData, clearCachedData } from "../lib/dataCache";
 import { syncWidgets } from "../lib/widgetSync";
 import { supabase } from "../supabaseClient";
 import type { Database } from "../types/supabase";
@@ -182,11 +182,14 @@ export function useCardiganData(
      refresh below) — when it finishes it overwrites this with fresh
      data. Result: cold-start time-to-first-meaningful-paint drops
      from "supabase round-trip" to "localStorage read" (microseconds).
-     For viewAsUserId (admin "view as") the cache key is the target
-     user's id, not the admin's — separate cache per identity, no
-     leak. Logged-out / pre-auth render gets null and falls through
+     Admin "view as" neither reads nor writes this cache: another
+     therapist's patients must not be left on the admin's device, and
+     the admin should see what is on the server now. Logged-out / pre-auth render gets null and falls through
      to empty arrays + the loading skeleton, same as before. */
-  const initialCache = useMemo(() => loadCachedData(userId) as CachedData | null, [userId]);
+  const initialCache = useMemo(
+    () => (readOnly ? null : loadCachedData(userId) as CachedData | null),
+    [userId, readOnly],
+  );
   const [patients, setPatients] = useState(initialCache?.patients || []);
   const [upcomingSessions, setUpcomingSessions] = useState(initialCache?.upcomingSessions || []);
   // Windowed-history consumed base (see SESSION_WINDOW_MONTHS above).
@@ -227,6 +230,45 @@ export function useCardiganData(
   const [mutating, setMutating] = useState(false);
   const [mutationError, setMutationError] = useState("");
 
+  /* ── IDENTITY SWITCH (admin "view as", and back) ──
+     Every array above belongs to exactly one user. When the user
+     changes, swap ALL of them before anything paints, so one account's
+     patients or balances never render under another account's name, not
+     even while the fetch is in flight or after it fails. (Adjusting
+     state during render is React's pattern for this: the stale render is
+     thrown away before children see it.) */
+  const [dataOwner, setDataOwner] = useState(userId);
+  if (dataOwner !== userId) {
+    setDataOwner(userId);
+    setPatients(initialCache?.patients || []);
+    setUpcomingSessions(initialCache?.upcomingSessions || []);
+    setOldConsumed(initialCache?.sessionsOldConsumed || null);
+    setPayments(initialCache?.payments || []);
+    setNotes(initialCache?.notes || []);
+    setDocuments(initialCache?.documents || []);
+    setMeasurements(initialCache?.measurements || []);
+    setExpenses(initialCache?.expenses || []);
+    setRecurringExpenses(initialCache?.recurringExpenses || []);
+    setRescheduleRequests(initialCache?.rescheduleRequests || []);
+    setTags(initialCache?.tags || []);
+    setTagLinks(initialCache?.tagLinks || []);
+    setNoteAttachments(initialCache?.noteAttachments || []);
+    setGroups(initialCache?.groups || []);
+    setGroupMembers(initialCache?.groupMembers || []);
+    setNotifications(initialCache?.notifications || []);
+    setLoading(!initialCache);
+    setFetchError("");
+    setMutationError("");
+  }
+  // Read by in-flight fetches to notice that they are for someone who is
+  // no longer on screen, and drop their result.
+  const activeUserRef = useRef(userId);
+  useEffect(() => {
+    activeUserRef.current = userId;
+    // Earlier versions cached viewed users on the admin's device. Remove it.
+    if (readOnly) clearCachedData(userId);
+  }, [userId, readOnly]);
+
   /* ── DATA FETCH + AUTO-EXTEND ── */
   const refresh = useCallback(async () => {
     // Defense-in-depth: skip fetch if no user. Without this guard, Supabase
@@ -260,7 +302,12 @@ export function useCardiganData(
     // Windowing cutoff — ONE value per load, shared verbatim by the
     // windowed fetch and the consumed aggregate so the two sets
     // partition the history exactly (no double count, no gap).
-    const sessionCutoffIso = SESSION_WINDOW_MONTHS > 0
+    //
+    // Never windowed in "view as": both windowing functions are scoped to
+    // auth.uid(), i.e. the SIGNED-IN admin, so they would return the
+    // admin's own sessions. The plain read below filters by the viewed
+    // user and loads the full history, so balances stay exact.
+    const sessionCutoffIso = SESSION_WINDOW_MONTHS > 0 && !readOnly
       ? (() => { const c = new Date(); c.setMonth(c.getMonth() - SESSION_WINDOW_MONTHS); return c.toISOString(); })()
       : null;
     const fetchAllSessions = () => fetchAllPaged(
@@ -324,7 +371,11 @@ export function useCardiganData(
         // column, so PostgREST errored and tag links loaded EMPTY. Query
         // it directly; RLS does the scoping. (Bug surfaced by typing the
         // client against the generated schema.)
-        supabase.from("note_tag_links").select("*").limit(5000),
+        // For the same reason it is skipped in "view as": RLS would
+        // return the admin's links.
+        readOnly
+          ? Promise.resolve({ data: [], error: null })
+          : supabase.from("note_tag_links").select("*").limit(5000),
         // Note attachments (Phase 5). Live rows only — the
         // `deleted_at is null` partial index makes this filter cheap.
         q("note_attachments", 2000).is("deleted_at", null).order("created_at", { ascending: false }),
@@ -374,6 +425,9 @@ export function useCardiganData(
       setLoading(false);
       return;
     }
+
+    // The viewed user changed while this was loading: drop it.
+    if (activeUserRef.current !== userId) return;
 
     // Surface individual table errors
     const tableErr = [pRes, sRes, pmRes, nRes, dRes, mRes, eRes, reRes, rrRes, gRes, gmRes].find(r => r?.error);
@@ -596,6 +650,8 @@ export function useCardiganData(
     // real money on screen. On error we leave the prior state untouched
     // (the failure still surfaces via the fetch-error toast above); only a
     // clean read replaces the data.
+    // Re-check first: auto-extend above may have awaited its inserts.
+    if (activeUserRef.current !== userId) return;
     if (!pRes.error) setPatients(pData);
     // Build the windowing consumed base from the aggregate rows. Committed
     // in the SAME branch as upcomingSessions so the pair always describes
@@ -627,6 +683,7 @@ export function useCardiganData(
           return plain == null ? n : { ...n, content: plain };
         }));
       }
+      if (activeUserRef.current !== userId) return;
       setNotes(notesData);
     }
     // Decrypt tag labels (same envelope as notes). For non-encrypted
@@ -644,6 +701,7 @@ export function useCardiganData(
       } else {
         tagsData = tagsData.map((t) => ({ ...t, label: t.label_ciphertext }));
       }
+      if (activeUserRef.current !== userId) return;
       setTags(tagsData);
     }
     if (!tlRes?.error) setTagLinks((tlRes?.data as TagLinkRow[]) || []);
@@ -672,7 +730,7 @@ export function useCardiganData(
     // per-table error, keep the last full snapshot instead.
     const anyFetchError = [pRes, sRes, pmRes, nRes, dRes, mRes, eRes, reRes, rrRes, tRes, tlRes, naRes, gRes, gmRes, nfRes, aggRes]
       .some(r => r?.error);
-    if (!anyFetchError) {
+    if (!anyFetchError && !readOnly) {
       saveCachedData(userId, {
         patients: pData,
         upcomingSessions: sData,
@@ -690,21 +748,19 @@ export function useCardiganData(
         sessionsOldConsumed: sessionCutoffIso ? oldConsumedNext : null,
       });
       // iOS widgets ride the same coherence point as the cold-start
-      // cache: full-success data only, raw (un-enriched) rows. Skipped
-      // in readOnly (admin "view as user") so another user's data never
+      // cache: full-success data only, raw (un-enriched) rows. This whole
+      // block is skipped in readOnly (admin "view as user") so another user's data never
       // lands in the admin's own home-screen widgets. Fire-and-forget —
       // a bridge failure means stale widgets, never a broken refresh.
-      if (!readOnly) {
-        void syncWidgets({
-          patients: pData,
-          sessions: sData,
-          payments: mapRows(pmRes.data as PaymentRow[]),
-          groups: gData,
-          // Windowing: widget balances need the pre-cutoff consumed base
-          // too, or the home-screen amountDue would understate.
-          baseConsumed: sessionCutoffIso ? oldConsumedNext : null,
-        });
-      }
+      void syncWidgets({
+        patients: pData,
+        sessions: sData,
+        payments: mapRows(pmRes.data as PaymentRow[]),
+        groups: gData,
+        // Windowing: widget balances need the pre-cutoff consumed base
+        // too, or the home-screen amountDue would understate.
+        baseConsumed: sessionCutoffIso ? oldConsumedNext : null,
+      });
     }
     // Re-run when the crypto status flips so encrypted notes get
     // re-fetched + decrypted right after the user unlocks. We can't
@@ -937,7 +993,10 @@ export function useCardiganData(
     deleteNoteAttachment: guard(deleteNoteAttachment),
     uploadDocument: guard(uploadDocument), renameDocument: guard(renameDocument),
     tagDocumentSession: guard(tagDocumentSession), deleteDocument: guard(deleteDocument),
-    getDocumentUrl,
+    // Files are served only to their owner (api/document-url checks the
+    // path against the caller), so "view as" can't open them. The context
+    // layer tells the admin why. Names, dates and sizes still show.
+    getDocumentUrl: readOnly ? async (_filePath: string) => null : getDocumentUrl,
     createMeasurement: guard(createMeasurement),
     updateMeasurement: guard(updateMeasurement),
     deleteMeasurement: guard(deleteMeasurement),

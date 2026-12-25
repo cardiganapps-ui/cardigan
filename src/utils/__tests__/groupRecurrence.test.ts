@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeGroupSessionRows, computeGroupAutoExtendRows, resolveGroupRate } from "../groupRecurrence";
 import { toISODate, formatShortDate, parseShortDate } from "../dates";
 import { GROUP_STATUS, SCHEDULING_MODE, SESSION_STATUS, RECURRENCE_EXTEND_THRESHOLD_DAYS, RECURRENCE_WINDOW_WEEKS } from "../../data/constants";
@@ -36,6 +36,11 @@ const patientsById = new Map([
 
 const members = (ids: string[], leftIds: string[] = []) =>
   ids.map(id => ({ id: `m-${id}`, group_id: "g1", patient_id: id, left_at: leftIds.includes(id) ? "2020-01-01" : null }));
+
+// Session dates carry no year, so parsing them reads the real clock. Pin
+// it to the date the fixtures use, or these fail as the calendar moves on.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-06-15T12:00:00") }); });
+afterEach(() => { vi.useRealTimers(); });
 
 describe("resolveGroupRate", () => {
   it("uses the flat group rate for every member", () => {

@@ -7,7 +7,8 @@ import {
 import { useT } from "../../i18n/index";
 import { useCardiganMain } from "../../context/CardiganContext";
 import { Avatar } from "../../components/Avatar";
-import { AccountBadge, STATUS_LABEL } from "./parts/AccountBadge";
+import { AccountBadge } from "./parts/AccountBadge";
+import { STATUS_LABEL } from "../../utils/adminActivity";
 import { MONETIZATION_ENABLED } from "../../config/monetization";
 import { relativeDays } from "../../utils/adminActivity";
 import type { UserStatus } from "../../utils/adminActivity";

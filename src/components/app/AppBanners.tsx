@@ -21,6 +21,7 @@ export interface AppBannersProps {
      the signup CTA. */
   demoHasAccount?: boolean;
   viewAsUserId?: string | null;
+  viewedName?: string;
   subscription: Row;
   demoProfession: string;
   setDemoProfession: (v: string) => void;
@@ -33,7 +34,7 @@ export interface AppBannersProps {
 }
 
 export function AppBanners({
-  demo, demoHasAccount, viewAsUserId, subscription,
+  demo, demoHasAccount, viewAsUserId, viewedName, subscription,
   demoProfession, setDemoProfession, signOut,
   setViewAsUserId, viewAsOriginHashRef, setScreen, navigate, t,
 }: AppBannersProps) {
@@ -83,7 +84,7 @@ export function AppBanners({
       {/* Read-only banner when viewing as another user */}
       {viewAsUserId && !demo && (
         <div className="app-banner app-banner--readonly">
-          <span className="app-banner-text app-banner-text--muted">{t("admin.readOnly")}</span>
+          <span className="app-banner-text app-banner-text--muted">{t("admin.viewingAs", { name: viewedName || "" })}</span>
           <button onClick={() => {
             setViewAsUserId(null);
             // Return to the exact admin page the action was launched
@@ -94,8 +95,9 @@ export function AppBanners({
             const origin = viewAsOriginHashRef.current;
             viewAsOriginHashRef.current = null;
             if (origin && origin.startsWith("#admin")) {
-              if (typeof window !== "undefined") window.location.hash = origin;
-              setScreen("admin");
+              // The full target, not a bare "admin", which would rewrite
+              // the hash and drop them on the overview.
+              setScreen(origin.slice(1));
             } else {
               setScreen("home");
             }

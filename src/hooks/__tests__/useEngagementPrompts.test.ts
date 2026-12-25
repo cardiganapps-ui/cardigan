@@ -12,6 +12,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook, act, cleanup } from "@testing-library/react";
 
+// Both states of the free/paid switch are covered below.
+const plan = vi.hoisted(() => ({ paid: true }));
+vi.mock("../../config/monetization", () => ({ get MONETIZATION_ENABLED() { return plan.paid; } }));
+
 // Disable the passkey nudge path so its effect early-returns — no async
 // hardware / credential-list checks, no supabase calls. The passkey
 // cadence itself is unit-tested in utils/__tests__/modalGates.test.ts.
@@ -134,6 +138,16 @@ describe("useEngagementPrompts", () => {
     act(() => { result.current.closeSubscriptionSuccess(); });
     expect(result.current.subscriptionSuccessOpen).toBe(false);
     expect(localStorage.getItem("cardigan.welcomedPro.u1")).toBe("1");
+  });
+
+  it("never celebrates a plan while Cardigan is free", () => {
+    plan.paid = false;
+    try {
+      const { result } = renderHook(() => useEngagementPrompts(baseDeps({
+        subscription: { accessState: "active", daysLeftInTrial: null, subscribedActive: true, compGranted: false },
+      })));
+      expect(result.current.subscriptionSuccessOpen).toBe(false);
+    } finally { plan.paid = true; }
   });
 
   it("does NOT fire subscription-success when already welcomed (localStorage)", () => {

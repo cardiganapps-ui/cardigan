@@ -14,7 +14,7 @@ import { useFocusTrap } from "../hooks/useFocusTrap";
 type Row = any;
 
 export function Documents() {
-  const { documents, patients, upcomingSessions, uploadDocument, renameDocument, tagDocumentSession, deleteDocument, getDocumentUrl, openExpediente, showToast, subscription, requirePro } = useCardiganMain();
+  const { documents, patients, upcomingSessions, uploadDocument, renameDocument, tagDocumentSession, deleteDocument, getDocumentUrl, openExpediente, showToast, subscription, requirePro, readOnly } = useCardiganMain();
   const isPro = !!subscription?.isPro;
   const { t } = useT();
   const [search, setSearch] = useState("");
@@ -131,7 +131,8 @@ export function Documents() {
       return;
     }
     if (!url) {
-      showToast(t("docs.openError"), "error");
+      // "View as" already said why.
+      if (!readOnly) showToast(t("docs.openError"), "error");
       return;
     }
     if (isWordDoc(doc)) {
@@ -168,7 +169,7 @@ export function Documents() {
           opening the file picker. */}
       <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         style={{ display:"none" }} onChange={handleFileSelect} />
-      <button className="btn btn-primary" style={{ width:"100%", fontSize:13, display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginBottom:12 }}
+      {!readOnly && <button className="btn btn-primary" style={{ width:"100%", fontSize:13, display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginBottom:12 }}
         onClick={() => isPro ? fileInputRef.current?.click() : requirePro?.("documents")}
         disabled={uploading}>
         <IconUpload size={14} />
@@ -181,7 +182,7 @@ export function Documents() {
             lineHeight: 1.2,
           }}>PRO</span>
         )}
-      </button>
+      </button>}
 
       {/* Patient picker after file selection */}
       {pendingFiles && (

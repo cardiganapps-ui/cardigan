@@ -11,6 +11,10 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook, cleanup } from "@testing-library/react";
 
 const track = vi.fn();
+// Both states of the free/paid switch are covered below.
+const plan = vi.hoisted(() => ({ paid: true }));
+vi.mock("../../config/monetization", () => ({ get MONETIZATION_ENABLED() { return plan.paid; } }));
+
 vi.mock("../../lib/analytics", () => ({ track: (...a: unknown[]) => track(...a) }));
 
 import { useLaunchParams } from "../useLaunchParams";
@@ -59,6 +63,18 @@ describe("useLaunchParams", () => {
     expect(deps.showSuccess).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith("checkout_cancelled");
     expect(window.location.search).toBe("");
+  });
+
+  it("while Cardigan is free: strips the param and shows nothing", () => {
+    plan.paid = false;
+    try {
+      setUrl("?billing=success");
+      const deps = baseDeps();
+      renderHook(() => useLaunchParams(deps));
+      expect(deps.showSuccess).not.toHaveBeenCalled();
+      expect(track).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("");
+    } finally { plan.paid = true; }
   });
 
   it("ignores billing params in demo mode", () => {

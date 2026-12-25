@@ -91,12 +91,13 @@ export default function CommandPalette({ open, onClose, onViewAsUser, currentAdm
   // breakpoint. iPad portrait + landscape still show them since a
   // Magic Keyboard / external BT keyboard is common there.
   const { isTablet } = useViewport();
-  const { navigate, patients, notes, requestFabAction, openExpediente, openNoteById, noteCrypto, isAdminUser, showToast } = useCardiganMain();
+  const { navigate, patients, notes, requestFabAction, openExpediente, openNoteById, noteCrypto, isAdminUser, readOnly, showToast } = useCardiganMain();
   // Admin features are web-only — see the rationale on the topbar
   // admin button in App.jsx. The palette's admin commands (Open
   // user / Grant comp / View as / etc.) operate on routes that
   // don't exist on native, so suppress them entirely on Capacitor.
-  const adminAvailable = isAdminUser && !isNative();
+  // Also off in read-only ("view as"): the admin routes aren't mounted there.
+  const adminAvailable = isAdminUser && !isNative() && !readOnly;
   // Admin account list — lazy-fetched the first time the palette opens
   // for an admin so non-admin sessions never make this round-trip.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- admin account rows from the loosely-typed fetchAllAccounts
@@ -206,7 +207,8 @@ export default function CommandPalette({ open, onClose, onViewAsUser, currentAdm
 
   const commands = useMemo<Command[]>(() => {
     const navCmds = NAV_COMMANDS.map((c) => ({ ...c, label: t(c.labelKey), run: () => { navigate(c.screen); onClose(); } }));
-    const actionCmds = ACTION_COMMANDS.map((c) => ({ ...c, label: t(c.labelKey), run: () => { requestFabAction?.(c.fabKey); onClose(); } }));
+    // Read-only has no FAB to consume these; one would fire later, on exit.
+    const actionCmds = (readOnly ? [] : ACTION_COMMANDS).map((c) => ({ ...c, label: t(c.labelKey), run: () => { requestFabAction?.(c.fabKey); onClose(); } }));
     const patientCmds = (patients || []).map((p: Row) => ({
       id: `patient:${p.id}`,
       group: "Pacientes",

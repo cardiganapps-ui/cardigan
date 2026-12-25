@@ -1646,6 +1646,8 @@ export default {
   admin: {
     title: "Panel de Admin",
     readOnly: "Modo lectura \u2014 viendo como otro usuario",
+    viewingAs: "Viendo la cuenta de {name}. Solo lectura.",
+    viewingAsFiles: "Por privacidad, solo el usuario puede abrir sus archivos.",
     exit: "Salir",
     viewAs: "Ver como",
     accounts: "{count} cuenta{plural} registrada{plural}",

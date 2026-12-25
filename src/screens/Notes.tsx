@@ -25,7 +25,7 @@ type Row = any;
 const TEMPLATE_ICONS: Record<string, typeof IconEdit> = { edit: IconEdit, clipboard: IconClipboard, document: IconDocument, check: IconCheck, user: IconUser };
 
 export function Notes() {
-  const { notes, patients, upcomingSessions, createNote, updateNote, updateNoteLink, togglePinNote, deleteNote, deleteNotes, openExpediente, consumePendingNoteOpen, tags, tagLinks, upsertTag, linkTag, unlinkTag } = useCardiganMain();
+  const { notes, patients, upcomingSessions, createNote, updateNote, updateNoteLink, togglePinNote, deleteNote, deleteNotes, openExpediente, consumePendingNoteOpen, tags, tagLinks, upsertTag, linkTag, unlinkTag, readOnly } = useCardiganMain();
   const noteTemplates = useNoteTemplates();
   const { t } = useT();
   const { isTabletSplit } = useViewport();
@@ -248,7 +248,7 @@ export function Notes() {
         onToggle={toggleTagFilter}
       />
 
-      {!selectMode && (
+      {!selectMode && !readOnly && (
         <div style={{ marginBottom:12 }}>
           <button className="btn btn-primary" style={{ width:"100%", fontSize:12 }}
             onClick={() => setShowTemplates(!showTemplates)}>
@@ -361,6 +361,7 @@ export function Notes() {
             onLongPressCancel={cancelLongPress}
             openExpediente={openExpediente}
             deleteNote={deleteNote}
+            readOnly={readOnly}
             t={t}
           />
       }
@@ -536,6 +537,7 @@ function NoteGroupedList({
   onLongPressCancel,
   openExpediente,
   deleteNote,
+  readOnly,
   t,
 }: {
   buckets: Row[];
@@ -550,6 +552,7 @@ function NoteGroupedList({
   onLongPressCancel: () => void;
   openExpediente: (p: Row) => void;
   deleteNote: (id: string) => void | Promise<void>;
+  readOnly?: boolean;
   t: (key: string, vars?: Record<string, unknown>) => string;
 }) {
   // Precompute the absolute row index for each note so the stagger
@@ -622,7 +625,7 @@ function NoteGroupedList({
                 {isLongPressing && <div className="note-longpress-progress" aria-hidden="true" />}
               </div>
             );
-            return selectMode
+            return selectMode || readOnly
               ? <div key={n.id}>{noteContent}</div>
               : <SwipeableRow key={n.id} onAction={() => deleteNote(n.id)} actionLabel={t("delete")} actionTone="danger">
                   {noteContent}

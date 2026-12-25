@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeAutoExtendRows, getRecurringDates } from "../recurrence";
 import { formatShortDate, toISODate } from "../dates";
 import { PATIENT_STATUS, SESSION_STATUS, RECURRENCE_EXTEND_THRESHOLD_DAYS, RECURRENCE_WINDOW_WEEKS } from "../../data/constants";
@@ -50,6 +50,11 @@ function scheduledMon10(daysFromToday: Row, today: Row) {
     date: formatShortDate(d),
   };
 }
+
+// Session dates carry no year, so parsing them reads the real clock. Pin
+// it to the date the fixtures use, or these fail as the calendar moves on.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-04-20T12:00:00") }); });
+afterEach(() => { vi.useRealTimers(); });
 
 describe("computeAutoExtendRows — accounting safety", () => {
   it("returns no rows for an inactive patient", () => {

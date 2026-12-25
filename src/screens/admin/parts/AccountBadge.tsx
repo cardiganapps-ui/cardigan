@@ -1,14 +1,7 @@
 import { AdminBadge } from "./AdminBadge";
 import { TierBadge } from "./TierBadge";
 import { MONETIZATION_ENABLED } from "../../../config/monetization";
-import type { UserStatus } from "../../../utils/adminActivity";
-
-export const STATUS_LABEL: Record<UserStatus, string> = {
-  active: "Activo",
-  at_risk: "En riesgo",
-  inactive: "Inactivo",
-  not_activated: "Sin activar",
-};
+import { STATUS_LABEL, type UserStatus } from "../../../utils/adminActivity";
 
 const STATUS_TONE: Record<UserStatus, "success" | "warn" | "neutral" | "info"> = {
   active: "success",
