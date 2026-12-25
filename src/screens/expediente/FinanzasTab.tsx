@@ -7,14 +7,17 @@ import { useT } from "../../i18n/index";
 import { formatMXN } from "../../utils/format";
 import { clickableProps } from "../../utils/a11y";
 import { EmptyState } from "../../components/EmptyState";
+import { WhatsAppGlyph } from "../../components/ReferralShareBlock";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed patient/payment rows
 type Row = any;
 
-export function FinanzasTab({ patient, pPayments, onRecordPayment, deletePayment, mutating }: {
+export function FinanzasTab({ patient, pPayments, onRecordPayment, onCollect, deletePayment, mutating }: {
   patient: Row;
   pPayments: Row[];
   onRecordPayment: (patient: Row) => void;
+  /** Absent in read-only views. */
+  onCollect?: (patient: Row) => void;
   deletePayment: (id: string) => Promise<unknown> | unknown;
   mutating?: boolean;
 }) {
@@ -57,6 +60,12 @@ export function FinanzasTab({ patient, pPayments, onRecordPayment, deletePayment
           </button>
         )}
       </div>
+
+      {onCollect && patient.amountDue > 0 && (
+        <button type="button" className="btn btn-teal-soft w-full" style={{ marginBottom:14 }} onClick={() => onCollect(patient)}>
+          <WhatsAppGlyph size={17} /> {t("collect.ctaAmount", { amount: formatMXN(patient.amountDue) })}
+        </button>
+      )}
 
       {/* Period filter */}
       <div style={{ marginBottom:10 }}>

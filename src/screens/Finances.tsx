@@ -1,3 +1,6 @@
+import { WhatsAppGlyph } from "../components/ReferralShareBlock";
+import { useDeviceValue } from "../hooks/useDeviceValue";
+import { parseLocalDate, todayISO } from "../utils/dates";
 import { useState, useMemo } from "react";
 import { getClientColor } from "../data/seedData";
 import { IconCheck, IconUsers, IconPlus, IconDollar } from "../components/Icons";
@@ -17,6 +20,14 @@ import { ResumenTab } from "./finances/ResumenTab";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed patient/payment rows
 type Row = any;
 
+const NO_ASKED: Record<string, string> = {};
+
+/** "Recordado hoy", "Recordado hace 3 días", so nobody is asked twice by accident. */
+function askedLabel(iso: string, t: (key: string, vars?: Record<string, unknown>) => string) {
+  const days = Math.round((parseLocalDate(todayISO()).getTime() - parseLocalDate(iso).getTime()) / 86_400_000);
+  return days <= 0 ? t("collect.askedToday") : t("collect.askedDays", { count: days, n: days, plural: days === 1 ? "" : "s" });
+}
+
 export function Finances() {
   // `deletePayment` is already wrapped at the context level to surface
   // a success toast, so we use it directly here.
@@ -26,8 +37,9 @@ export function Finances() {
     expenses, recurringExpenses,
     openRecordExpenseModal, openEditExpenseModal, openRecurringExpenseSheet,
     deleteExpense, generatePendingRecurringExpenses,
-    mutating, openExpediente, requestFabAction, readOnly,
+    mutating, openExpediente, openGuidedSheet, readOnly, user,
   } = useCardiganMain();
+  const [asked] = useDeviceValue<Record<string, string>>(user?.id, "collectAsked", NO_ASKED);
   const { t } = useT();
   const [tab, setTab] = useState("balances");
   const [balanceFilter, setBalanceFilter] = useState<string | null>(null); // null | "owing" | "paid"
@@ -91,10 +103,10 @@ export function Finances() {
               {!readOnly && (
                 <button
                   type="button"
-                  onClick={() => requestFabAction?.("patient")}
+                  onClick={() => openGuidedSheet({ kind: "quickStart" })}
                   className="btn btn-primary"
-                  style={{ display:"inline-flex", alignItems:"center", gap:8, width:"auto", padding:"10px 22px", height:"auto", minHeight:0 }}>
-                  <IconPlus size={16} /> {t("patients.addFirstCta")}
+                  style={{ width:"auto", padding:"0 26px" }}>
+                  <IconPlus size={16} /> {t("quickStart.homeCta")}
                 </button>
               )}
             </div>
@@ -113,13 +125,20 @@ export function Finances() {
                       <Avatar initials={p.initials} color={getClientColor(i)} size="sm" />
                       <div style={{ flex:1, minWidth:0 }}>
                         <div className="bal-name">{p.name}</div>
+                        {asked[p.id] && <div className="bal-sub">{askedLabel(asked[p.id], t)}</div>}
                       </div>
                       <div className="bal-amt amount-owe">{formatMXN(p.amountDue)}</div>
                     </div>
-                    <button type="button"
+                    {!readOnly && (
+                      <button type="button" className="bal-action btn-tap" aria-label={t("collect.ctaFor", { name: p.name })} title={t("collect.cta")}
+                        onClick={(e) => { e.stopPropagation(); openGuidedSheet({ kind: "collect", patient: p }); }}>
+                        <WhatsAppGlyph size={17} />
+                      </button>
+                    )}
+                    <button type="button" className="bal-action btn-tap" title={t("finances.recordPayment")}
                       aria-label={t("finances.recordPayment")}
                       onClick={(e) => { e.stopPropagation(); openRecordPaymentModal(p); }}
-                      style={{ display:"inline-flex", alignItems:"center", justifyContent:"center", width:36, height:36, minWidth:36, minHeight:36, borderRadius:"50%", background:"var(--teal-pale)", color:"var(--teal-dark)", border:"none", cursor:"pointer", flexShrink:0, WebkitTapHighlightColor:"transparent", padding:0 }}>
+                    >
                       <IconDollar size={16} />
                     </button>
                   </div>
@@ -161,7 +180,7 @@ export function Finances() {
         </div>
       )}
 
-      {tab==="pagos" && <PagosTab payments={payments} patients={patients} onRecordPayment={openRecordPaymentModal} onEditPayment={openEditPaymentModal} onDeletePayment={deletePayment} mutating={mutating} onAddFirstPatient={() => requestFabAction?.("patient")} />}
+      {tab==="pagos" && <PagosTab payments={payments} patients={patients} onRecordPayment={openRecordPaymentModal} onEditPayment={openEditPaymentModal} onDeletePayment={deletePayment} mutating={mutating} onAddFirstPatient={() => openGuidedSheet({ kind: "quickStart" })} />}
 
       {tab==="gastos" && (
         <GastosTab
@@ -182,6 +201,7 @@ export function Finances() {
           expenses={expenses || []}
           patients={patients || []}
           upcomingSessions={upcomingSessions || []}
+          onRecap={(year, month) => openGuidedSheet({ kind: "recap", year, month })}
         />
       )}
 

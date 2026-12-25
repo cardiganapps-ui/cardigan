@@ -278,8 +278,8 @@ export function PagosTab({ payments, patients, onRecordPayment, onEditPayment, o
                 type="button"
                 onClick={onAddFirstPatient}
                 className="btn btn-primary"
-                style={{ display:"inline-flex", alignItems:"center", gap:8, width:"auto", padding:"10px 22px", height:"auto", minHeight:0 }}>
-                <IconPlus size={16} /> {t("patients.addFirstCta")}
+                style={{ width:"auto", padding:"0 26px" }}>
+                <IconPlus size={16} /> {t("quickStart.homeCta")}
               </button>
             ) : null;
             return (

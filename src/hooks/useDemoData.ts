@@ -77,7 +77,7 @@ export function useDemoData(profession: string = DEFAULT_PROFESSION) {
     // callable (readOnly UI prevents most of these from firing anyway).
     // Soft-delete actions return a no-op {commit,undo} shape matching
     // the real factory so withUndoableDelete doesn't crash.
-    createPatient: noop, updatePatient: noop, deletePatient: noop,
+    createPatient: noop, createPatients: async () => [], updatePatient: noop, deletePatient: noop,
     createPotential: noop, discardPotential: noop, convertPotentialToActive: noop,
     createSession: noop, updateSessionStatus: noop, deleteSession: noop,
     softDeleteSession: () => ({ commit: async () => true, undo: () => {} }),

@@ -74,6 +74,7 @@ function baseDeps(over: Record<string, unknown> = {}): CardiganContextValueDeps 
     pendingExpedienteRef: { current: null as unknown },
     pendingNoteOpenRef: { current: null as unknown },
     openQuickSchedule: vi.fn(),
+    openGuidedSheet: vi.fn(),
     updateSessionStatus: vi.fn(async () => true),
     patients: [{ id: "p1", name: "Juan Pérez", scheduling_mode: "episodic" }],
     upcomingSessions: [],

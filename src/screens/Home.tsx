@@ -1,6 +1,14 @@
 import React, { useState, useCallback, useRef, useMemo } from "react";
-import { getClientColor, TODAY, DAY_ORDER } from "../data/seedData";
-import { IconClipboard, IconX, IconPlus, IconSun } from "../components/Icons";
+import { getClientColor, DAY_ORDER } from "../data/seedData";
+import { IconClipboard, IconX, IconPlus, IconSun, IconMoon, IconSparkle } from "../components/Icons";
+import { NextSessionCard } from "../components/home/NextSessionCard";
+import { MomentCard } from "../components/home/MomentCard";
+import { WhatsAppGlyph } from "../components/ReferralShareBlock";
+import { useNow } from "../hooks/useNow";
+import { useCloseDay } from "../hooks/useCloseDay";
+import { useDeviceValue } from "../hooks/useDeviceValue";
+import { findNextSession, lastReadableNote, notePreview } from "../utils/nextSession";
+import { monthRecap, recapToOffer } from "../utils/monthRecap";
 import { formatShortDate, displayShortDate, displayDayName, moneyRowISO, toISODate } from "../utils/dates";
 import { isTutorSession, isInterviewSession, tutorDisplayInitials, statusClass, statusLabel, railClass } from "../utils/sessions";
 import { ActivationChecklist } from "../components/ActivationChecklist";
@@ -86,7 +94,11 @@ type HomeProps = {
 };
 
 export function Home({ setScreen, userName }: HomeProps) {
-  const { patients, upcomingSessions, groups, payments, notes, tutorReminders, openRecordPaymentModal, onCancelSession, onMarkCompleted, deleteSession, rescheduleSession, updateSessionModality, updateSessionRate, updateCancelReason, createSession, createNote, updateNote, deleteNote, readOnly, mutating, setAgendaView, requestFabAction, openExpediente, user, subscription, rescheduleRequests = [] } = useCardiganMain();
+  const { patients, upcomingSessions, groups, payments, notes, tutorReminders, openRecordPaymentModal, onCancelSession, onMarkCompleted, deleteSession, rescheduleSession, updateSessionModality, updateSessionRate, updateCancelReason, createSession, createNote, updateNote, deleteNote, readOnly, mutating, setAgendaView, requestFabAction, openExpediente, user, subscription, rescheduleRequests = [], openGuidedSheet, noteCrypto } = useCardiganMain();
+  const now = useNow();
+  // Midnight can pass with the app open.
+  const todayKey = toISODate(now);
+  const TODAY = useMemo(() => new Date(`${todayKey}T00:00:00`), [todayKey]);
   const groupsById = useMemo(() => new Map<string, Row>((groups || []).map((g: Row) => [g.id, g])), [groups]);
   const [rescheduleSheetOpen, setRescheduleSheetOpen] = useState(false);
   const { t, strings } = useT();
@@ -124,7 +136,7 @@ export function Home({ setScreen, userName }: HomeProps) {
   );
 
   // Next-day carousel data
-  const nextDay = useMemo(() => getNextDay(TODAY, upcomingSessions), [upcomingSessions]);
+  const nextDay = useMemo(() => getNextDay(TODAY, upcomingSessions), [TODAY, upcomingSessions]);
   const nextDayStr = formatShortDate(nextDay);
   const nextDayName = DAY_ORDER[(nextDay.getDay() + 6) % 7];
   const nextDaySessions = useMemo(() =>
@@ -194,7 +206,30 @@ export function Home({ setScreen, userName }: HomeProps) {
   const cobradoMes = useMemo(() => {
     const month = toISODate(TODAY).slice(0, 7);
     return payments.reduce((s: number, p: Row) => moneyRowISO(p).startsWith(month) ? s + p.amount : s, 0);
-  }, [payments]);
+  }, [payments, TODAY]);
+
+  // What comes next, ready to walk in.
+  const notesReadable = noteCrypto?.status !== "locked";
+  const next = useMemo(() => findNextSession(upcomingSessions, now), [upcomingSessions, now]);
+  const nextPatient = next ? patients.find((p: Row) => p.id === next.session.patient_id) || null : null;
+  const nextNote = useMemo(() => next && !next.session.group_id ? lastReadableNote(notes, next.session.patient_id, notesReadable) : null, [next, notes, notesReadable]);
+  const nextGroup = useMemo(() => {
+    const s = next?.session;
+    if (!s?.group_id) return null;
+    const same = upcomingSessions.filter((x: Row) => x.group_id === s.group_id && x.date === s.date && x.time === s.time);
+    const tile = collapseGroupOccurrences(same, groupsById)[0] as Row;
+    return tile?._groupOccurrence ? tile : null;
+  }, [next, upcomingSessions, groupsById]);
+
+  // The two moments worth an invitation: the end of the day, and the
+  // first days of a month to look back at the last one.
+  const { day: dayToClose, markClosed } = useCloseDay(now);
+  const [recapSeen, setRecapSeen] = useDeviceValue<string>(user?.id, "recapSeen", "");
+  const recapMonth = useMemo(() => {
+    const m = readOnly ? null : recapToOffer(TODAY);
+    if (!m || recapSeen === `${m.year}-${m.month}`) return null;
+    return monthRecap({ sessions: upcomingSessions, payments, ...m }).sessions >= 4 ? m : null;
+  }, [readOnly, TODAY, recapSeen, upcomingSessions, payments]);
 
   const [selected, setSelected] = useState<Row | null>(null);
   const [selectedSession, setSelectedSession] = useState<Row | null>(null);
@@ -348,7 +383,7 @@ export function Home({ setScreen, userName }: HomeProps) {
             {userName ? `${t("home.welcome")}, ${userName.split(" ")[0]}` : t("home.welcome")}
           </div>
           <div style={{ fontSize:"var(--text-sm)", color:"var(--charcoal-xl)", lineHeight:1.5, marginBottom:14 }}>
-            {t("patients.addFirst")}
+            {t("quickStart.homeBody")}
           </div>
           {/* Day-1 trial chip — surfaces the trial state to brand-new
               users on Home without waiting for the ≤7-days banner to
@@ -374,18 +409,21 @@ export function Home({ setScreen, userName }: HomeProps) {
           )}
           <button
             type="button"
-            onClick={() => requestFabAction?.("patient")}
+            onClick={() => openGuidedSheet?.({ kind: "quickStart" })}
             className="btn btn-primary"
-            style={{ display:"inline-flex", alignItems:"center", gap:8, width:"auto", padding:"10px 22px", height:"auto", minHeight:0 }}>
-            <IconPlus size={16} /> {t("patients.addFirstCta")}
+            style={{ width:"auto", padding:"0 26px" }}>
+            <IconPlus size={16} /> {t("quickStart.homeCta")}
           </button>
+          <div style={{ marginTop: 6 }}>
+            <button type="button" className="btn btn-ghost btn-tap" onClick={() => requestFabAction?.("patient")}>{t("quickStart.homeOne")}</button>
+          </div>
           {/* "Ver ejemplo" — lets a brand-new user peek at the fully
               populated demo dataset before entering anything. Bridges
               the stark empty-account cold start without writing sample
               rows into their real data (accounting + activation-funnel
               integrity). CardiganApp listens for the event and swaps in
               the demo shell; their session persists underneath. */}
-          <div style={{ marginTop: 10 }}>
+          <div style={{ marginTop: 2 }}>
             <button
               type="button"
               className="btn btn-ghost btn-tap"
@@ -479,47 +517,30 @@ export function Home({ setScreen, userName }: HomeProps) {
           </span>
         </button>
       )}
-      {/* Second-chance nudge: once the user has added their first
-          patient, the highest-intent moment to ask for push perm.
-          The component itself is gated on its own dismiss key + the
-          existing eligibility checks (already enabled, permission
-          denied, etc.), so this mount is a no-op when the user has
-          already opted in. */}
-      {(patients?.length || 0) >= 1 && (
-        <NotificationsPrompt variant="post_patient" />
+      {/* ── What matters now ── */}
+      {dayToClose && (
+        <MomentCard tone="night" icon={<IconMoon size={20} />}
+          title={dayToClose.isToday ? t("closeDay.cardTitle") : t("closeDay.cardTitleYesterday")}
+          body={t("closeDay.cardBody")}
+          cta={dayToClose.isToday ? t("closeDay.cta") : t("closeDay.ctaYesterday")}
+          onOpen={() => { haptic.tap(); openGuidedSheet({ kind: "closeDay", day: dayToClose, onClosed: () => markClosed(dayToClose.iso) }); }}
+          onDismiss={() => markClosed(dayToClose.iso)} />
+      )}
+      {next && (
+        <NextSessionCard next={next} now={now} patient={nextPatient} note={nextNote} group={nextGroup} readOnly={readOnly}
+          onOpen={() => nextGroup ? setSelectedGroupOcc(nextGroup) : setSelectedSession(next.session)}
+          onNote={() => openSessionNote(next.session)}
+          onPatient={() => openExpediente(nextPatient)} />
+      )}
+      {recapMonth && (
+        <MomentCard icon={<IconSparkle size={20} />}
+          title={t("recap.cardTitle", { month: strings.months[recapMonth.month].toLowerCase() })}
+          body={t("recap.cardBody")} cta={t("recap.cardCta")}
+          onOpen={() => { setRecapSeen(`${recapMonth.year}-${recapMonth.month}`); openGuidedSheet({ kind: "recap", ...recapMonth }); }}
+          onDismiss={() => setRecapSeen(`${recapMonth.year}-${recapMonth.month}`)} />
       )}
 
-      {/* Calendar feed discovery card — surfaces only after the user
-          has at least one patient or session, and only when they
-          haven't already linked a calendar. The card itself handles
-          its own dismiss + read-only gates. */}
-      {!readOnly && ((patients?.length || 0) >= 1 || (upcomingSessions?.length || 0) >= 1) && (
-        <CalendarLinkPromptCard />
-      )}
-
-      <div className="kpi-grid-desktop" style={{ padding:"16px 16px 4px", display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
-        <button type="button" className="kpi-card" onClick={() => setScreen("agenda")}>
-          <div className="kpi-label">{t("home.sessionsToday")}</div>
-          <div className="kpi-value"><AnimatedNumber value={todaySessions.length} /></div>
-          <div className="kpi-meta">{displayDayName(todayDayName)} {displayShortDate(todayStr)}</div>
-        </button>
-        <button type="button" className="kpi-card" onClick={() => setScreen("patients")}>
-          <div className="kpi-label">{t("patients.title")}</div>
-          <div className="kpi-value"><AnimatedNumber value={activeCount} /></div>
-          <div className="kpi-meta">{activeCount === 0 ? t("patients.noPatients").toLowerCase() : t("patients.active").toLowerCase()}</div>
-        </button>
-        <button type="button" className="kpi-card" onClick={() => setScreen("finances")}>
-          <div className="kpi-label">{t("finances.monthlyCollected")}</div>
-          <div className="kpi-value"><AnimatedNumber value={cobradoMes} format={formatMXN} /></div>
-          <div className="kpi-meta">{strings.months[TODAY.getMonth()]}</div>
-        </button>
-        <button type="button" className="kpi-card" onClick={() => setScreen("finances")}>
-          <div className="kpi-label">{t("finances.outstanding")}</div>
-          <div className="kpi-value" style={{ color: totalOwed > 0 ? "var(--red)" : undefined }}><AnimatedNumber value={totalOwed} format={formatMXN} /></div>
-          <div className="kpi-meta">{owingPatients.length} {t("home.patientCount", { count: owingPatients.length })}</div>
-        </button>
-      </div>
-
+      {(patients.length > 0 || payments.length > 0) && (
       <div className="home-columns">
       <div className="section home-col-main">
         <div className="section-header home-carousel">
@@ -619,6 +640,49 @@ export function Home({ setScreen, userName }: HomeProps) {
         </div>
       </div>
 
+      <div className="home-prompts">
+      {/* Second-chance nudge: once the user has added their first
+          patient, the highest-intent moment to ask for push perm.
+          The component itself is gated on its own dismiss key + the
+          existing eligibility checks (already enabled, permission
+          denied, etc.), so this mount is a no-op when the user has
+          already opted in. */}
+      {(patients?.length || 0) >= 1 && (
+        <NotificationsPrompt variant="post_patient" />
+      )}
+
+      {/* Calendar feed discovery card — surfaces only after the user
+          has at least one patient or session, and only when they
+          haven't already linked a calendar. The card itself handles
+          its own dismiss + read-only gates. */}
+      {!readOnly && ((patients?.length || 0) >= 1 || (upcomingSessions?.length || 0) >= 1) && (
+        <CalendarLinkPromptCard />
+      )}
+      </div>
+
+      <div className="kpi-grid-desktop home-numbers">
+        <button type="button" className="kpi-card" onClick={() => setScreen("agenda")}>
+          <div className="kpi-label">{t("home.sessionsToday")}</div>
+          <div className="kpi-value"><AnimatedNumber value={todaySessions.length} /></div>
+          <div className="kpi-meta">{displayDayName(todayDayName)} {displayShortDate(todayStr)}</div>
+        </button>
+        <button type="button" className="kpi-card" onClick={() => setScreen("patients")}>
+          <div className="kpi-label">{t("patients.title")}</div>
+          <div className="kpi-value"><AnimatedNumber value={activeCount} /></div>
+          <div className="kpi-meta">{activeCount === 0 ? t("patients.noPatients").toLowerCase() : t("patients.active").toLowerCase()}</div>
+        </button>
+        <button type="button" className="kpi-card" onClick={() => setScreen("finances")}>
+          <div className="kpi-label">{t("finances.monthlyCollected")}</div>
+          <div className="kpi-value"><AnimatedNumber value={cobradoMes} format={formatMXN} /></div>
+          <div className="kpi-meta">{strings.months[TODAY.getMonth()]}</div>
+        </button>
+        <button type="button" className="kpi-card" onClick={() => setScreen("finances")}>
+          <div className="kpi-label">{t("finances.outstanding")}</div>
+          <div className="kpi-value" style={{ color: totalOwed > 0 ? "var(--red)" : undefined }}><AnimatedNumber value={totalOwed} format={formatMXN} /></div>
+          <div className="kpi-meta">{owingPatients.length} {t("home.patientCount", { count: owingPatients.length })}</div>
+        </button>
+      </div>
+
       <div className="home-col-side">
       <div className="section">
         <div className="section-header">
@@ -710,7 +774,7 @@ export function Home({ setScreen, userName }: HomeProps) {
             ? emptyHint(t("home.emptyNotes"))
             : (notes || []).slice(0,3).map((n: Row) => {
               const pat = n.patient_id ? patients.find((p: Row) => p.id === n.patient_id) : null;
-              const preview = n.content?.replace(/[*~#[\]]/g, "").replace(/\n/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) || "";
+              const preview = n.encrypted && !notesReadable ? "" : notePreview(n.content);
               return (
                 <div className="row-item" key={n.id} {...clickableProps(() => setEditingNote(n))}>
                   <div className="row-icon" style={{ background:"var(--teal-pale)", color:"var(--teal-dark)" }}><IconClipboard size={18} /></div>
@@ -725,6 +789,7 @@ export function Home({ setScreen, userName }: HomeProps) {
       </div>
       </div>
       </div>
+      )}
 
       {tutorBooking && (
         <NewSessionSheet
@@ -817,6 +882,12 @@ export function Home({ setScreen, userName }: HomeProps) {
                 <button className="btn btn-primary-teal" onClick={() => openRecordPaymentModal(selected)} disabled={mutating}>
                   {mutating ? t("saving") : t("finances.recordPayment")}
                 </button>
+                {!readOnly && selected.amountDue > 0 && (
+                  <button type="button" className="btn btn-secondary w-full" style={{ marginTop: 10 }}
+                    onClick={() => { const p = selected; setSelected(null); openGuidedSheet({ kind: "collect", patient: p }); }}>
+                    <WhatsAppGlyph size={17} /> {t("collect.cta")}
+                  </button>
+                )}
               </div>
             </div>
           </div>

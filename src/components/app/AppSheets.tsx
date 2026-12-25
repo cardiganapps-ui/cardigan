@@ -27,6 +27,10 @@ import type { ActionSheetsState } from "../../hooks/useActionSheets";
 const PaymentModal = lazy(() => import("../PaymentModal").then(m => ({ default: m.PaymentModal })));
 const ExpenseSheet = lazy(() => import("../sheets/ExpenseSheet").then(m => ({ default: m.ExpenseSheet })));
 const RecurringExpenseSheet = lazy(() => import("../sheets/RecurringExpenseSheet").then(m => ({ default: m.RecurringExpenseSheet })));
+const QuickStartSheet = lazy(() => import("../sheets/QuickStartSheet").then(m => ({ default: m.QuickStartSheet })));
+const CloseDaySheet = lazy(() => import("../sheets/CloseDaySheet").then(m => ({ default: m.CloseDaySheet })));
+const CollectSheet = lazy(() => import("../sheets/CollectSheet").then(m => ({ default: m.CollectSheet })));
+const MonthRecapSheet = lazy(() => import("../sheets/MonthRecapSheet").then(m => ({ default: m.MonthRecapSheet })));
 const CommandPalette = lazy(() => import("../CommandPalette"));
 const Tutorial = lazy(() => import("../Tutorial/Tutorial").then(m => ({ default: m.Tutorial })));
 
@@ -68,6 +72,7 @@ export function AppSheets({ sheets, shell }: AppSheetsProps) {
     expenseSheetOpen, setExpenseSheetOpen, editingExpense, setEditingExpense,
     recurringExpenseSheetOpen, setRecurringExpenseSheetOpen,
     quickScheduleFor, setQuickScheduleFor,
+    guidedSheet, setGuidedSheet,
   } = sheets;
   const {
     readOnly, demo, user, admin, screen, showSuccess,
@@ -100,6 +105,17 @@ export function AppSheets({ sheets, shell }: AppSheetsProps) {
           <RecurringExpenseSheet
             onClose={() => setRecurringExpenseSheetOpen(false)}
           />
+        </Suspense>
+      )}
+      {guidedSheet && (
+        <Suspense fallback={null}>
+          {guidedSheet.kind === "quickStart" && <QuickStartSheet onClose={() => setGuidedSheet(null)} />}
+          {guidedSheet.kind === "closeDay" && (
+            <CloseDaySheet day={guidedSheet.day} onClosed={guidedSheet.onClosed} onClose={() => setGuidedSheet(null)}
+              onCollect={(patient: Row) => setGuidedSheet({ kind: "collect", patient })} />
+          )}
+          {guidedSheet.kind === "collect" && <CollectSheet key={guidedSheet.patient.id} patient={guidedSheet.patient} onClose={() => setGuidedSheet(null)} />}
+          {guidedSheet.kind === "recap" && <MonthRecapSheet year={guidedSheet.year} month={guidedSheet.month} onClose={() => setGuidedSheet(null)} />}
         </Suspense>
       )}
       {!readOnly && !hideFab && <QuickActions />}
