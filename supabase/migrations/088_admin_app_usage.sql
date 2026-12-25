@@ -1,8 +1,7 @@
 -- 088_admin_app_usage.sql
 --
--- NOT YET APPLIED to production when this file was committed. Apply it,
--- then regenerate supabase/schema.snapshot.json (see CLAUDE.md) and
--- mirror the function in schema.sql.
+-- Applied to production 2026-12-25. Mirrored in schema.sql and
+-- schema.snapshot.json.
 --
 -- When does each account actually open the app?
 --
