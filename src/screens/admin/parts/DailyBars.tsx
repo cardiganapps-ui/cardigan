@@ -28,7 +28,7 @@ export function DailyBars({ points, label, total, unit, color = "var(--admin-acc
           {active ? `${active.label}: ${say(active.value)}` : (total ?? say(sum))}
         </span>
       </figcaption>
-      <div className="admin-bars-plot" onMouseLeave={() => setPicked(null)}>
+      <div className="admin-bars-plot">
         {points.map((p) => (
           <button
             key={p.key}
@@ -37,6 +37,7 @@ export function DailyBars({ points, label, total, unit, color = "var(--admin-acc
             aria-label={`${p.label}: ${say(p.value)}`}
             data-active={p.key === picked || undefined}
             onMouseEnter={() => setPicked(p.key)}
+            onMouseLeave={() => setPicked(null)}
             onFocus={() => setPicked(p.key)}
             onClick={() => setPicked(p.key)}
           >
