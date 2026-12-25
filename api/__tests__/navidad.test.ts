@@ -99,6 +99,9 @@ describe("the letter", () => {
     expect(text).toContain("120 clases dadas");
     expect(text).toContain("9 alumnos");
     expect(text).not.toContain("2 notas");
+    const fresh = composeNavidad({ ...base, segment: "fresh", profession: "trainer" }).text;
+    expect(fresh).toContain("la hora del entrenamiento");
+    expect(fresh).not.toMatch(/\b(de|a) el\b/);
   });
   it("mentions the old trial email only to people who got it", () => {
     expect(composeNavidad({ ...base, segment: "paused", toldAboutTrial: true }).text).toContain("ya no aplica");

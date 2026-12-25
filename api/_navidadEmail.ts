@@ -37,11 +37,11 @@ const INK = "#22343A";
 const SANS = "Nunito,'Avenir Next',Avenir,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 const WORDS: Record<string, { session: [string, string]; client: [string, string]; given: [string, string]; work: string; plan: string }> = {
-  psychologist:  { session: ["sesión", "sesiones"], client: ["paciente", "pacientes"], given: ["dada", "dadas"], work: "tu consulta", plan: "la sesión" },
-  nutritionist:  { session: ["consulta", "consultas"], client: ["paciente", "pacientes"], given: ["dada", "dadas"], work: "tu consulta", plan: "la consulta" },
-  tutor:         { session: ["clase", "clases"], client: ["alumno", "alumnos"], given: ["dada", "dadas"], work: "tus clases", plan: "la clase" },
-  music_teacher: { session: ["clase", "clases"], client: ["alumno", "alumnos"], given: ["dada", "dadas"], work: "tus clases", plan: "la clase" },
-  trainer:       { session: ["entrenamiento", "entrenamientos"], client: ["cliente", "clientes"], given: ["dado", "dados"], work: "tus entrenamientos", plan: "el entrenamiento" },
+  psychologist:  { session: ["sesión", "sesiones"], client: ["paciente", "pacientes"], given: ["dada", "dadas"], work: "tu consulta", plan: "de la sesión" },
+  nutritionist:  { session: ["consulta", "consultas"], client: ["paciente", "pacientes"], given: ["dada", "dadas"], work: "tu consulta", plan: "de la consulta" },
+  tutor:         { session: ["clase", "clases"], client: ["alumno", "alumnos"], given: ["dada", "dadas"], work: "tus clases", plan: "de la clase" },
+  music_teacher: { session: ["clase", "clases"], client: ["alumno", "alumnos"], given: ["dada", "dadas"], work: "tus clases", plan: "de la clase" },
+  trainer:       { session: ["entrenamiento", "entrenamientos"], client: ["cliente", "clientes"], given: ["dado", "dados"], work: "tus entrenamientos", plan: "del entrenamiento" },
 };
 
 function esc(s: string): string {
@@ -168,7 +168,7 @@ function copyFor(d: NavidadData): Copy {
     title: name ? `Te guardamos un lugar, ${name}.` : "Te guardamos un lugar.",
     intro: ["Gracias por abrir tu cuenta este año. Aún no la estrenas, y el inicio de año es un gran momento. Son tres pasos:"],
     figures: [],
-    steps: [`Agrega a tu primer ${w.client[0]}.`, `Elige el día y la hora de ${w.plan}.`, "Cardigan arma tu agenda y lleva la cuenta de los pagos."],
+    steps: [`Agrega a tu primer ${w.client[0]}.`, `Elige el día y la hora ${w.plan}.`, "Cardigan arma tu agenda y lleva la cuenta de los pagos."],
     after: [],
     cta: `Agregar a mi primer ${w.client[0]}`, ctaUrl: `${APP}/?fab=patient`,
   };
