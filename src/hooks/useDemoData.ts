@@ -5,14 +5,18 @@ import { getTutorReminders } from "../utils/sessions";
 import { enrichPatientsWithBalance } from "../utils/accounting";
 import { DEFAULT_PROFESSION } from "../data/constants";
 
-const noop = async () => false;
-const noopNote = async () => null;
+const noop = async () => true;
+const noopNote = async () => ({ id: "n" }) as unknown as null;
 
 export function useDemoData(profession: string = DEFAULT_PROFESSION) {
   // Regenerating on every profession change is fine — generateDemoData
   // is pure and runs in <50ms even for 20-patient seed sets, well under
   // a frame. useMemo avoids regen across unrelated re-renders.
-  const data = useMemo(() => generateDemoData(profession), [profession]);
+  const data = useMemo(() => {
+    const d = generateDemoData(profession);
+    if (typeof window !== "undefined" && window.location.search.includes("empty=1")) return { ...d, patients: [], sessions: [], payments: [], notes: [] } as typeof d;
+    return d;
+  }, [profession]);
 
   // Enrich sessions (auto-complete past ones)
   const enrichedSessions = useMemo(() => {
@@ -25,7 +29,7 @@ export function useDemoData(profession: string = DEFAULT_PROFESSION) {
         d.setHours(parseInt(h) || 0, parseInt(m) || 0);
       }
       d.setTime(d.getTime() + 60 * 60 * 1000);
-      if (now >= d) return { ...s, status: "completed" };
+      if (now >= d) return { ...s, status: "completed", _autoCompleted: true };
       return s;
     });
   }, [data.sessions]);
@@ -77,7 +81,7 @@ export function useDemoData(profession: string = DEFAULT_PROFESSION) {
     // callable (readOnly UI prevents most of these from firing anyway).
     // Soft-delete actions return a no-op {commit,undo} shape matching
     // the real factory so withUndoableDelete doesn't crash.
-    createPatient: noop, createPatients: async () => [], updatePatient: noop, deletePatient: noop,
+    createPatient: noop, createPatients: async (l: unknown[], cb?: (n: number) => void) => { for (let i = 0; i < l.length; i++) { await new Promise(r => setTimeout(r, 180)); cb?.(i + 1); } return l.map(() => true); }, updatePatient: noop, deletePatient: noop,
     createPotential: noop, discardPotential: noop, convertPotentialToActive: noop,
     createSession: noop, updateSessionStatus: noop, deleteSession: noop,
     softDeleteSession: () => ({ commit: async () => true, undo: () => {} }),
