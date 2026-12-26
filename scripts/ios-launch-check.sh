@@ -47,7 +47,13 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 
-running() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE_ID"; }
+# Read the whole list first: `| grep -q` closes the pipe early, and pipefail
+# then reports a running app as stopped.
+running() {
+  local list
+  list=$(xcrun simctl spawn "$UDID" launchctl list)
+  [[ "$list" == *"UIKitApplication:$BUNDLE_ID"* ]]
+}
 fail() {
   echo "::error::$1"
   xcrun simctl io "$UDID" screenshot "$OUT/failure.png" || true
