@@ -51,6 +51,7 @@ running() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplicatio
 fail() {
   echo "::error::$1"
   xcrun simctl io "$UDID" screenshot "$OUT/failure.png" || true
+  echo "── Text on the failing screen:"; tesseract "$OUT/failure.png" - --psm 11 2>/dev/null | grep -v '^[[:space:]]*$' || true
   find "$HOME/Library/Logs/DiagnosticReports" -name "App-*" -mmin -10 -exec cp {} "$OUT/" \; 2>/dev/null || true
   for f in "$OUT"/App-*; do [ -f "$f" ] && head -c 6000 "$f"; done
   exit 1
@@ -88,8 +89,16 @@ xcrun simctl terminate "$UDID" "$BUNDLE_ID"
 sleep 2
 xcrun simctl openurl "$UDID" "com.googleusercontent.apps.17610829726-9vvfcimk2cbm9eupkaet7k04qlsr33c6:/launch-check"
 sleep 15
-running || fail "The app stopped running after being opened from a link"
 xcrun simctl io "$UDID" screenshot "$OUT/3-link.png"
-shows_app "$OUT/3-link.png" || fail "The app opened from a link but did not show its screen"
+if running; then
+  shows_app "$OUT/3-link.png" || fail "The app opened from a link but did not show its screen"
+  echo "✓ opens from a link"
+elif tesseract "$OUT/3-link.png" - --psm 11 2>/dev/null | grep -iE 'open (in|with)|cardigan.*\?'; then
+  # iOS asks before opening a custom scheme, and simctl can't tap the button.
+  # The app was never started, so this says nothing about it.
+  echo "::notice::iOS asked to confirm the link, so opening from a link was not tested here"
+else
+  fail "The app is not running after being opened from a link"
+fi
 
-echo "✓ launches, returns from the background and opens from a link"
+echo "✓ launches and returns from the background"
