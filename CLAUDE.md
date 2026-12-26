@@ -372,6 +372,7 @@ The native iOS app is built and shipped to TestFlight by `.github/workflows/ios-
 **Toolchain: Xcode 27 / iOS 27 SDK** (runner `xcode-27`; Apple requires it from April 2027). Keep the same runner in `ios-build.yml`, `ios-widget-dryrun.yml` and `ios-compile-check.yml`. Rules that come with it:
 - The app **must** use the UIScene life cycle (Capacitor 8.5+). Without a scene manifest it compiles and then crashes at launch on iOS 27.
 - `ios-config/SceneDelegate.swift` replaces the template's file and owns the window: root VC (`CardiganBridgeViewController`, which feeds the widgets), Home Screen quick actions, links, icon badge. **iOS no longer calls the AppDelegate versions of those methods**, so new code for them goes there. Push registration stays in AppDelegate.
+- A native view placed over the web view must turn off `isUserInteractionEnabled` while it is hidden. SwiftUI's `.allowsHitTesting(false)` is not enough: the hidden glass tab bar kept swallowing taps on sheet buttons (`NativeChromePlugin.syncTouches`).
 - `apply-ios-config.sh` removes the storyboard keys from Info.plist; with them, a second hidden web view loads on every launch.
 - `ios-widget-dryrun.yml` also launches the app in a simulator (`scripts/ios-launch-check.sh`) and keeps screenshots. Get it green on the branch before merging native changes.
 - To go back: `runs-on: macos-26` in the three workflows. The scene code also works with Xcode 26.

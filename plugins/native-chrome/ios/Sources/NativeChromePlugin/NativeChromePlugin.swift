@@ -86,8 +86,17 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let visible = call.getBool("visible") ?? true
         DispatchQueue.main.async { [weak self] in
             self?.model.visible = visible
+            self?.syncTouches()
             call.resolve()
         }
+    }
+
+    /// Lets taps through to the web view while the bar is hidden. SwiftUI's
+    /// `.allowsHitTesting(false)` is not enough: the hosting UIView itself
+    /// still wins the hit test, so an invisible strip 42–98 pt from the
+    /// bottom swallowed taps on every sheet button underneath it.
+    private func syncTouches() {
+        hostController?.view.isUserInteractionEnabled = model.visible
     }
 
     @objc func setStyle(_ call: CAPPluginCall) {
@@ -133,5 +142,6 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
         ])
         hosting.didMove(toParent: parent)
         hostController = hosting
+        syncTouches()
     }
 }

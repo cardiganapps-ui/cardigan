@@ -54,7 +54,9 @@ export function useAnimatedNumber(
 
     const startTime = performance.now();
     const tick = (now: number) => {
-      const elapsed = now - startTime;
+      // A frame's timestamp can be earlier than the performance.now() taken
+      // above; without the floor the first frame showed a negative number.
+      const elapsed = Math.max(0, now - startTime);
       const t = Math.min(1, elapsed / duration);
       const eased = ease(t);
       const value = startValue + (target - startValue) * eased;

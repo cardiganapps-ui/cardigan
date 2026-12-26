@@ -88,6 +88,15 @@ describe("useAnimatedNumber", () => {
     expect(result.current).toBe(100);
   });
 
+  it("never shows a negative number when the first frame is timed before the start", () => {
+    now = 100;
+    const { result } = renderHook(() => useAnimatedNumber(100, { duration: 700 }));
+    act(() => step(-30));
+    expect(result.current).toBe(0);
+    act(() => step(800));
+    expect(result.current).toBe(100);
+  });
+
   it("re-animates from current value when target changes mid-flight", () => {
     const { result, rerender } = renderHook(({ target }) => useAnimatedNumber(target, { duration: 700 }), {
       initialProps: { target: 100 },
