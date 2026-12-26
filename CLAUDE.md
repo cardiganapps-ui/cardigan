@@ -407,6 +407,13 @@ The native Android app is built and shipped to Google Play's **internal** track 
 
 Play's TestFlight-equivalent (internal testing) has **no daily upload cap** like Apple's 90382, so Android builds are cheaper to iterate — but the "batch pushes to `main`" rule still holds because the same push also fires the rate-limited iOS build.
 
+### CI failure emails — keep them rare
+Diego gets GitHub's email for every failed run and has asked not to be flooded. Only a problem on `main` should reach his inbox.
+- Branch and PR jobs carry `continue-on-error: ${{ github.ref != 'refs/heads/main' }}`: a failing job is red, but the run counts as passed and sends no email. Add that line to every new job that runs outside `main`.
+- **So a green run does NOT mean green tests on a branch.** Before merging, read the jobs: `gh api repos/cardiganapps-ui/cardigan/commits/<sha>/check-runs --jq '.check_runs[]|.name+" "+(.conclusion//.status)'`.
+- Never put that line on `main` runs: `deploy-production` depends on those jobs failing for real.
+- Don't trigger the same workflow on both `push` and `pull_request`, and push once per finished fix.
+
 ## Conventions
 - **Spanish** for all user-visible text (use `useT()` from `src/i18n`).
 - **Currency MXN**, formatted with `.toLocaleString()`.

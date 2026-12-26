@@ -44,6 +44,9 @@ concurrency:
 
 jobs:
   compile:
+    # On a branch a failure shows on the job but doesn't fail the run, so
+    # GitHub sends no email. Runs on main still fail and still email.
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: xcodebuild (no signing, no upload)
     # Same image as the real pipeline so the SDK matches what
     # production builds against (Xcode 27 / iOS 27 SDK).

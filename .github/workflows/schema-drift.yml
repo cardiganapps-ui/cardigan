@@ -44,6 +44,9 @@ on:
 
 jobs:
   drift:
+    # On a branch a failure shows on the job but doesn't fail the run, so
+    # GitHub sends no email. Runs on main still fail and still email.
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

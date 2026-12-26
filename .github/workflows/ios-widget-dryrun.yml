@@ -40,17 +40,8 @@ on:
       - 'capacitor.config.json'
       - 'package-lock.json'
       - '.github/workflows/ios-widget-dryrun.yml'
-  # Feature branches get the compile gate on plain pushes too — no PR
-  # or manual dispatch needed (main is excluded: it runs the real
-  # ios-build.yml instead).
-  push:
-    branches-ignore: [main]
-    paths:
-      - 'ios-config/**'
-      - 'scripts/apply-ios-config.sh'
-      - 'scripts/add-widget-target.rb'
-      - 'scripts/ios-launch-check.sh'
-      - '.github/workflows/ios-widget-dryrun.yml'
+  # Pull requests only. It used to run on branch pushes too, so every update
+  # to an open PR ran it twice. ios-compile-check.yml covers plain pushes.
 
 concurrency:
   group: ios-widget-dryrun-${{ github.ref }}
@@ -58,6 +49,9 @@ concurrency:
 
 jobs:
   build:
+    # On a branch a failure shows on the job but doesn't fail the run, so
+    # GitHub sends no email. Runs on main still fail and still email.
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Unsigned iOS build (widgets)
     # Same image as ios-build.yml so the toolchain matches what ships.
     runs-on: xcode-27

@@ -37,6 +37,9 @@ concurrency:
 
 jobs:
   lint:
+    # On a branch a failure shows on the job but doesn't fail the run, so
+    # GitHub sends no email. Runs on main still fail and still email.
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -50,6 +53,7 @@ jobs:
       - run: npm run lint
 
   typecheck:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Typecheck (tsc)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -63,6 +67,7 @@ jobs:
       - run: npm run typecheck
 
   bundle:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Bundle size budget (size-limit)
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -84,6 +89,7 @@ jobs:
       - run: npm run size
 
   unit:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Unit tests (vitest)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -112,6 +118,7 @@ jobs:
   # inputs (no patient data read). The test self-skips when the secrets
   # are absent (forks / outside PRs), so this job is a no-op there.
   parity:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Accounting predicate parity (JS↔SQL)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -128,6 +135,7 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
 
   e2e:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: E2E smoke (playwright)
     runs-on: ubuntu-24.04  # pinned: this Playwright version has no Chromium for 26.04
     timeout-minutes: 10
@@ -184,6 +192,7 @@ jobs:
   # secrets are absent (forks / outside PRs), so it never fails for want
   # of access. Single worker; the spec also self-skips on missing creds.
   e2e-staging:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: E2E money-write (staging, real auth)
     runs-on: ubuntu-24.04  # pinned: this Playwright version has no Chromium for 26.04
     timeout-minutes: 12
