@@ -5,8 +5,8 @@
 // `appUrlOpen` event when the OS decides our app handles the link
 // (Android App Links / iOS Universal Links). Home Screen quick actions
 // on both platforms arrive through the same event: Android's
-// shortcuts.xml intents carry cardigan.mx URLs, and iOS's AppDelegate
-// (patched by scripts/apply-ios-config.sh) forwards the tapped
+// shortcuts.xml intents carry cardigan.mx URLs, and iOS's SceneDelegate
+// (ios-config/SceneDelegate.swift) forwards the tapped
 // shortcut's UserInfo URL into Capacitor's open-url path. Both entry
 // points funnel into applyLocalUrl below.
 //

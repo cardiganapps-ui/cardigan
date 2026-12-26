@@ -21,9 +21,9 @@
 //  compile time, so — unlike the plugin's string-based CAPPluginMethod
 //  selectors — they cannot be dead-stripped by the release optimizer.
 //
-//  Wired by scripts/apply-ios-config.sh (points Main.storyboard's root VC
-//  at this class) and scripts/add-widget-target.rb (compiles it into the
-//  App target).
+//  Created by ios-config/SceneDelegate.swift as the window's root view
+//  controller, and compiled into the App target by
+//  scripts/add-widget-target.rb.
 
 import Capacitor
 import UIKit

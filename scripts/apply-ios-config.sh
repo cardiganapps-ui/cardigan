@@ -136,45 +136,12 @@ else
   echo "AppDelegate push handlers already present (or file missing) — skipping"
 fi
 
-# ── Push: clear the app-icon badge whenever the app opens ──
-# A delivered push can leave a badge on the icon, and there's no in-app
-# notification center to clear it. Reset the badge on every activate so it
-# never sticks. Injects into the existing applicationDidBecomeActive if the
-# template has it, otherwise adds the method. Idempotent.
-if [ -f "$APPDELEGATE" ] && ! grep -q "applicationIconBadgeNumber" "$APPDELEGATE"; then
-  python3 - "$APPDELEGATE" <<'PY'
-import sys
-p = sys.argv[1]
-s = open(p).read()
-needle = "func applicationDidBecomeActive(_ application: UIApplication) {"
-i = s.find(needle)
-if i != -1:
-    j = i + len(needle)
-    s = s[:j] + "\n        application.applicationIconBadgeNumber = 0" + s[j:]
-else:
-    method = (
-        "\n"
-        "    func applicationDidBecomeActive(_ application: UIApplication) {\n"
-        "        application.applicationIconBadgeNumber = 0\n"
-        "    }\n"
-    )
-    idx = s.rstrip().rfind("}")  # final brace = AppDelegate class close
-    if idx == -1:
-        sys.exit("AppDelegate.swift: no closing brace found")
-    s = s[:idx] + method + s[idx:]
-open(p, "w").write(s)
-print("✓ AppDelegate patched to clear icon badge on activate")
-PY
-else
-  echo "AppDelegate badge-clear already present (or file missing) — skipping"
-fi
-
 # ── Home Screen quick actions (long-press app icon) ──
 # Static UIApplicationShortcutItems mirroring Android's
 # res/xml/shortcuts.xml and the PWA manifest's `shortcuts` array — the
 # same three actions on every install surface: Nuevo paciente, Hoy,
-# Cobrar. Each item carries its cardigan.mx URL in UserInfo; the
-# AppDelegate handler injected below routes it through Capacitor's
+# Cobrar. Each item carries its cardigan.mx URL in UserInfo;
+# ios-config/SceneDelegate.swift routes it through Capacitor's
 # open-url path, where the existing appUrlOpen → nativeDeepLinks →
 # useLaunchParams pipeline (the one Android shortcuts already use)
 # drains the fab=/screen= param. Idempotent — replaces the whole array
@@ -213,38 +180,41 @@ with open(p, "wb") as f:
 print("✓ Info.plist patched with %d Home Screen quick actions" % len(items))
 PY
 
-# ── Quick actions: forward shortcut taps into Capacitor ──
-# iOS delivers a tapped quick action to
-# application(_:performActionFor:completionHandler:) — nothing in the
-# Capacitor template implements it, so without this patch the app just
-# foregrounds. Convert the item's UserInfo url into the same
-# ApplicationDelegateProxy open-url call custom-scheme links use: the
-# App plugin fires appUrlOpen with retainUntilConsumed, so even a COLD
-# start (JS listener not yet attached) keeps the event until
-# nativeDeepLinks consumes it — no race, no lost tap.
-if [ -f "$APPDELEGATE" ] && ! grep -q "performActionFor shortcutItem" "$APPDELEGATE"; then
-  python3 - "$APPDELEGATE" <<'PY'
-import sys
+# ── Scene life cycle: our SceneDelegate, one window ──
+# Building with the iOS 27 SDK requires UIScene (Capacitor 8.5+). The
+# template ships the scene manifest and a SceneDelegate.swift that is
+# already registered in the Xcode project, so we only swap the file's
+# contents for ours: it creates CardiganBridgeViewController (feeds the
+# widgets), handles the quick actions above and clears the icon badge.
+if [ ! -f ios/App/App/SceneDelegate.swift ]; then
+  echo "✗ ios/App/App/SceneDelegate.swift not found — Capacitor 8.5 or later is required"; exit 1
+fi
+cp ios-config/SceneDelegate.swift ios/App/App/SceneDelegate.swift
+
+# The template also names Main.storyboard in Info.plist. SceneDelegate
+# builds the window in code, so leaving those keys in would load a second,
+# hidden web view on every launch. Capacitor's 8.5 guide says to remove
+# UISceneStoryboardFile; UIMainStoryboardFile is its pre-scene equivalent.
+python3 - "$PLIST" <<'PY'
+import plistlib, sys
 p = sys.argv[1]
-s = open(p).read()
-method = (
-    "\n"
-    "    func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {\n"
-    "        guard let raw = shortcutItem.userInfo?[\"url\"] as? String, let url = URL(string: raw) else {\n"
-    "            completionHandler(false)\n"
-    "            return\n"
-    "        }\n"
-    "        completionHandler(ApplicationDelegateProxy.shared.application(application, open: url, options: [:]))\n"
-    "    }\n"
-)
-idx = s.rstrip().rfind("}")  # final brace = AppDelegate class close
-if idx == -1:
-    sys.exit("AppDelegate.swift: no closing brace found")
-open(p, "w").write(s[:idx] + method + s[idx:])
-print("✓ AppDelegate patched with quick-action → appUrlOpen forwarding")
+with open(p, "rb") as f:
+    pl = plistlib.load(f)
+try:
+    scenes = pl["UIApplicationSceneManifest"]["UISceneConfigurations"]["UIWindowSceneSessionRoleApplication"]
+except KeyError:
+    sys.exit("✗ Info.plist has no scene manifest — Capacitor 8.5 or later is required")
+if [s.get("UISceneDelegateClassName") for s in scenes] != ["$(PRODUCT_MODULE_NAME).SceneDelegate"]:
+    sys.exit(f"✗ unexpected scene configuration in Info.plist: {scenes}")
+for s in scenes:
+    s.pop("UISceneStoryboardFile", None)
+pl.pop("UIMainStoryboardFile", None)
+with open(p, "wb") as f:
+    plistlib.dump(pl, f)
+print("✓ Info.plist: one scene, window created by SceneDelegate")
 PY
-else
-  echo "AppDelegate quick-action handler already present (or file missing) — skipping"
+if ! grep -q "configurationForConnecting" "$APPDELEGATE"; then
+  echo "✗ AppDelegate.swift has no scene configuration method — Capacitor template changed"; exit 1
 fi
 
 # CFBundleURLTypes for custom-scheme deep links isn't needed —
@@ -399,46 +369,18 @@ PY
 # Custom root view controller. It mirrors the widget snapshot/token from
 # the web app's localStorage into the App Group on app foreground/background
 # (see the file's header for why we don't use a Capacitor plugin for this).
-# Requires pointing the storyboard at this subclass (below) and compiling it
-# into the App target (add-widget-target.rb).
+# SceneDelegate.swift creates it; add-widget-target.rb compiles it into the
+# App target.
 cp ios-config/CardiganBridgeViewController.swift ios/App/App/CardiganBridgeViewController.swift
 rm -rf ios/App/CardiganWidgets
 cp -R ios-config/widgets ios/App/CardiganWidgets
 
-# Point the root view controller at our subclass. Its customModule
-# becomes the App module (Capacitor's default target module name is
-# "App"), not "Capacitor".
-STORYBOARD="ios/App/App/Base.lproj/Main.storyboard"
-if [ -f "$STORYBOARD" ]; then
-  python3 - "$STORYBOARD" <<'PY'
-import re, sys
-p = sys.argv[1]
-s = open(p).read()
-if "CardiganBridgeViewController" in s:
-    print("✓ storyboard already points at CardiganBridgeViewController")
-else:
-    s2 = s.replace(
-        'customClass="CAPBridgeViewController" customModule="Capacitor"',
-        'customClass="CardiganBridgeViewController" customModule="App" customModuleProvider="target"',
-        1,
-    )
-    if s2 == s:
-        sys.exit("✗ could not find CAPBridgeViewController in Main.storyboard to repoint")
-    open(p, "w").write(s2)
-    print("✓ storyboard repointed to CardiganBridgeViewController")
-PY
-else
-  echo "✗ $STORYBOARD not found"; exit 1
+# Fail LOUDLY if the window ever stops using our root view controller:
+# without it the App Group is never populated and the widgets stay empty.
+if ! grep -q 'rootViewController = CardiganBridgeViewController()' ios/App/App/SceneDelegate.swift; then
+  echo "✗ SceneDelegate does not create CardiganBridgeViewController — widgets would stay empty"; exit 1
 fi
-
-# Fail LOUDLY if the storyboard repoint silently regressed (e.g. a
-# template/attribute-order change in a future Capacitor bump). Without our
-# root VC the App Group is never populated and widgets stay empty — assert
-# here instead of discovering it on-device.
-if ! grep -q 'customClass="CardiganBridgeViewController"' "$STORYBOARD"; then
-  echo "✗ storyboard verification failed — root VC is not CardiganBridgeViewController"; exit 1
-fi
-echo "✓ storyboard root VC verified (CardiganBridgeViewController)"
+echo "✓ root view controller verified (CardiganBridgeViewController)"
 
 if ! ruby -e 'require "xcodeproj"' >/dev/null 2>&1; then
   echo "✗ ruby gem 'xcodeproj' not available — run: gem install xcodeproj"
