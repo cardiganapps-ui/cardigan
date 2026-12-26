@@ -55,10 +55,20 @@ fail() {
   exit 1
 }
 
+# The web app must have drawn something: Cardigan's name is on every first
+# screen, and a blank or splash-only screen has no other text.
+shows_app() {
+  local text
+  text=$(swift scripts/ios-screen-text.swift "$1")
+  echo "── Text on $(basename "$1"):"; echo "$text"
+  [ "$(echo "$text" | grep -c .)" -ge 4 ] && echo "$text" | grep -qi "cardigan"
+}
+
 xcrun simctl launch "$UDID" "$BUNDLE_ID"
 sleep 25
 running || fail "The app stopped running after launch"
 xcrun simctl io "$UDID" screenshot "$OUT/1-launch.png"
+shows_app "$OUT/1-launch.png" || fail "The app launched but did not show its first screen"
 
 # Back to the home screen and in again (the badge and widget code path).
 xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null
@@ -67,5 +77,16 @@ xcrun simctl launch "$UDID" "$BUNDLE_ID" >/dev/null
 sleep 6
 running || fail "The app stopped running after returning to it"
 xcrun simctl io "$UDID" screenshot "$OUT/2-return.png"
+shows_app "$OUT/2-return.png" || fail "The app came back without its screen"
 
-echo "✓ launches and survives going to the background"
+# Launched by a link instead of the icon: the scene gets the URL on connect.
+# This is the Google sign-in return scheme, the only custom one we register.
+xcrun simctl terminate "$UDID" "$BUNDLE_ID"
+sleep 2
+xcrun simctl openurl "$UDID" "com.googleusercontent.apps.17610829726-9vvfcimk2cbm9eupkaet7k04qlsr33c6:/launch-check"
+sleep 15
+running || fail "The app stopped running after being opened from a link"
+xcrun simctl io "$UDID" screenshot "$OUT/3-link.png"
+shows_app "$OUT/3-link.png" || fail "The app opened from a link but did not show its screen"
+
+echo "✓ launches, returns from the background and opens from a link"

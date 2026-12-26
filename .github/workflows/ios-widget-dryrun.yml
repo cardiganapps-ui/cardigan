@@ -36,6 +36,7 @@ on:
       - 'scripts/apply-ios-config.sh'
       - 'scripts/add-widget-target.rb'
       - 'scripts/ios-launch-check.sh'
+      - 'scripts/ios-screen-text.swift'
       - 'plugins/**'
       - 'capacitor.config.json'
       - 'package-lock.json'
@@ -50,6 +51,7 @@ on:
       - 'scripts/apply-ios-config.sh'
       - 'scripts/add-widget-target.rb'
       - 'scripts/ios-launch-check.sh'
+      - 'scripts/ios-screen-text.swift'
       - '.github/workflows/ios-widget-dryrun.yml'
 
 concurrency:
