@@ -369,6 +369,14 @@ Until then, runtime logs are visible only in the Vercel dashboard's Functions ta
 ### iOS → TestFlight builds (Capacitor + GitHub Actions)
 The native iOS app is built and shipped to TestFlight by `.github/workflows/ios-build.yml` (macOS runner: `npm run build` → `cap add ios` + `cap sync` → archive → export IPA → `xcrun altool --upload-app`). The `ios/` dir is generated fresh each run, never committed.
 
+**Toolchain: Xcode 27 / iOS 27 SDK** (runner `xcode-27`; Apple requires it from April 2027). Keep the same runner in `ios-build.yml`, `ios-widget-dryrun.yml` and `ios-compile-check.yml`. Rules that come with it:
+- The app **must** use the UIScene life cycle (Capacitor 8.5+). Without a scene manifest it compiles and then crashes at launch on iOS 27.
+- `ios-config/SceneDelegate.swift` replaces the template's file and owns the window: root VC (`CardiganBridgeViewController`, which feeds the widgets), Home Screen quick actions, links, icon badge. **iOS no longer calls the AppDelegate versions of those methods**, so new code for them goes there. Push registration stays in AppDelegate.
+- A native view placed over the web view must turn off `isUserInteractionEnabled` while it is hidden. SwiftUI's `.allowsHitTesting(false)` is not enough: the hidden glass tab bar kept swallowing taps on sheet buttons (`NativeChromePlugin.syncTouches`).
+- `apply-ios-config.sh` removes the storyboard keys from Info.plist; with them, a second hidden web view loads on every launch.
+- `ios-widget-dryrun.yml` also launches the app in a simulator (`scripts/ios-launch-check.sh`) and keeps screenshots. Get it green on the branch before merging native changes.
+- To go back: `runs-on: macos-26` in the three workflows. The scene code also works with Xcode 26.
+
 **Triggers:** push to `main` touching app code (the workflow ignores `**.md`, `android/**`, `scripts/**` except `apply-ios-config.sh`, and `.github/**` except itself), or a manual `workflow_dispatch` on `ios-build.yml`. The build number is `github.run_number` (monotonic — Apple requires each upload's `CURRENT_PROJECT_VERSION` to strictly increase). The **marketing version** (`CFBundleShortVersionString`) is derived automatically at build time from App Store Connect (`scripts/resolve-ios-version.mjs`) — no manual bump needed; details under "build-failure triage" below.
 
 **⚠️ Apple's daily upload limit is the real constraint — BATCH your pushes to `main`.** App Store Connect caps TestFlight uploads per app per rolling ~24h. When exhausted, the build still **compiles, archives, and exports the IPA successfully** — only the final upload step fails with:
@@ -399,6 +407,13 @@ The native Android app is built and shipped to Google Play's **internal** track 
 **Required secrets** (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, plus the same `VITE_*` build env as the iOS workflow. The workflow verifies all of them up front and exits with a clear "missing secret X" message if any are absent. The upload keystore is generated once via `scripts/android-keystore.sh` (`*.keystore` + `keystore.properties` are gitignored — **back the keystore up; losing it is a 1–2 day Google appeal**). After the first upload, paste the Play **App signing** SHA-256 into `public/.well-known/assetlinks.json` to flip Android App Links to ✓.
 
 Play's TestFlight-equivalent (internal testing) has **no daily upload cap** like Apple's 90382, so Android builds are cheaper to iterate — but the "batch pushes to `main`" rule still holds because the same push also fires the rate-limited iOS build.
+
+### CI failure emails — keep them rare
+Diego gets GitHub's email for every failed run and has asked not to be flooded. Only a problem on `main` should reach his inbox.
+- Branch and PR jobs carry `continue-on-error: ${{ github.ref != 'refs/heads/main' }}`: a failing job is red, but the run counts as passed and sends no email. Add that line to every new job that runs outside `main`.
+- **So a green run does NOT mean green tests on a branch.** Before merging, read the jobs: `gh api repos/cardiganapps-ui/cardigan/commits/<sha>/check-runs --jq '.check_runs[]|.name+" "+(.conclusion//.status)'`.
+- Never put that line on `main` runs: `deploy-production` depends on those jobs failing for real.
+- Don't trigger the same workflow on both `push` and `pull_request`, and push once per finished fix.
 
 ## Conventions
 - **Spanish** for all user-visible text (use `useT()` from `src/i18n`).

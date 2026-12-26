@@ -10,6 +10,9 @@
 #   - apply-ios-config.sh + add-widget-target.rb produce a valid project
 #   - every Swift source (widgets + WidgetBridgePlugin) compiles
 #   - the embed-app-extensions phase and plists are well-formed
+#   - the app actually STARTS: it is launched in an iPhone simulator, and
+#     brought back from the background. A missing scene manifest compiles fine and
+#     crashes at launch, so compiling alone isn't enough.
 # No secrets needed: dummy VITE env (the web bundle only has to exist
 # for cap sync), dummy team id, WIDGET_SIGNING=none, and
 # CODE_SIGNING_ALLOWED=NO.
@@ -32,17 +35,13 @@ on:
       - 'ios-config/**'
       - 'scripts/apply-ios-config.sh'
       - 'scripts/add-widget-target.rb'
+      - 'scripts/ios-launch-check.sh'
+      - 'plugins/**'
+      - 'capacitor.config.json'
+      - 'package-lock.json'
       - '.github/workflows/ios-widget-dryrun.yml'
-  # Feature branches get the compile gate on plain pushes too — no PR
-  # or manual dispatch needed (main is excluded: it runs the real
-  # ios-build.yml instead).
-  push:
-    branches-ignore: [main]
-    paths:
-      - 'ios-config/**'
-      - 'scripts/apply-ios-config.sh'
-      - 'scripts/add-widget-target.rb'
-      - '.github/workflows/ios-widget-dryrun.yml'
+  # Pull requests only. It used to run on branch pushes too, so every update
+  # to an open PR ran it twice. ios-compile-check.yml covers plain pushes.
 
 concurrency:
   group: ios-widget-dryrun-${{ github.ref }}
@@ -50,10 +49,13 @@ concurrency:
 
 jobs:
   build:
+    # On a branch a failure shows on the job but doesn't fail the run, so
+    # GitHub sends no email. Runs on main still fail and still email.
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: Unsigned iOS build (widgets)
     # Same image as ios-build.yml so the toolchain matches what ships.
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: xcode-27
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -116,3 +118,15 @@ jobs:
             exit 1
           fi
           echo "✓ embedded: $EMBEDDED"
+
+      - name: Launch in the simulator
+        run: bash scripts/ios-launch-check.sh
+
+      - name: Keep the launch screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-launch-check
+          path: ${{ runner.temp }}/launch-check
+          retention-days: 3
+          if-no-files-found: ignore

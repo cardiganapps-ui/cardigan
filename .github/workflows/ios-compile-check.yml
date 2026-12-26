@@ -10,7 +10,7 @@
 # iOS-critical paths change, generates the ios/ project the same way,
 # and stops after `xcodebuild build` with signing disabled. No
 # signing secrets, no version resolution, no archive, no upload — a
-# pure "does the native code compile against the iOS 26 SDK" gate.
+# pure "does the native code compile against the iOS 27 SDK" gate.
 # macOS runner minutes are free on public repos.
 #
 # Deliberate differences from ios-build.yml (keep in mind when a main
@@ -44,10 +44,13 @@ concurrency:
 
 jobs:
   compile:
+    # On a branch a failure shows on the job but doesn't fail the run, so
+    # GitHub sends no email. Runs on main still fail and still email.
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     name: xcodebuild (no signing, no upload)
     # Same image as the real pipeline so the SDK matches what
-    # production builds against (Xcode 26 / iOS 26 SDK).
-    runs-on: macos-26
+    # production builds against (Xcode 27 / iOS 27 SDK).
+    runs-on: xcode-27
     timeout-minutes: 30
 
     steps:

@@ -85,17 +85,20 @@ concurrency:
 jobs:
   build:
     name: Archive + upload to TestFlight
-    # macos-26 ships with Xcode 26 (iOS 26 SDK). Apple's App Store
-    # rejected the iOS 18.5 SDK artifacts produced by macos-15 in
-    # June 2026 with "all iOS apps must be built with the iOS 26
-    # SDK or later". Pin explicitly rather than relying on
-    # macos-latest's image-rollout cadence.
-    runs-on: macos-26
+    # xcode-27 is GitHub's image with Xcode 27 (iOS 27 SDK). Apple warns
+    # about older SDKs today (ITMS-90725) and refuses them from April 2027.
+    # GitHub names images after the Xcode version now, so this is a pin:
+    # it never moves to another major on its own. Keep it equal to
+    # ios-widget-dryrun.yml and ios-compile-check.yml.
+    runs-on: xcode-27
     timeout-minutes: 35
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Show the Xcode version
+        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
 
       - name: Verify secrets present
         env:
