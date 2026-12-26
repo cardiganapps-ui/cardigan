@@ -1,0 +1,26 @@
+name: tmp lockfile
+on:
+  push:
+    branches: [claude/xcode-27]
+    paths: ['.github/workflows/tmp-lockfile.yml']
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm install --ignore-scripts --save @capacitor/core@^8.7.2 @capacitor/ios@^8.7.2 @capacitor/android@^8.7.2
+      - run: npm install --ignore-scripts --save-dev @capacitor/cli@^8.7.2
+      - run: npm ls @capacitor/core @capacitor/ios @capacitor/android @capacitor/cli || true
+      - run: |
+          echo "BEGINPATCH"
+          git diff -- package.json package-lock.json | gzip -9 | base64 -w 200
+          echo "ENDPATCH"
+          git diff --stat
