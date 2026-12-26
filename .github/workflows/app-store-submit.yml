@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Marketing version to release (must match a built version, e.g. 20.6)'
+        description: 'Marketing version to release (must match a built version, e.g. 20.7)'
         required: true
-        default: '20.6'
+        default: '20.7'
       submit:
         description: 'Submit for review? Uncheck to stage everything but stop before the final submit.'
         type: boolean
@@ -79,10 +79,13 @@ jobs:
           WHATS_NEW: |
             Novedades de esta versión:
 
-            • Nuevos widgets para la pantalla de inicio y de bloqueo: tu próxima sesión, la agenda del día, tus finanzas del mes y tu semana, de un vistazo y sin abrir la app.
-            • Nuevo widget «Próxima sesión» para tener siempre presente tu siguiente cita.
-            • Diseño renovado de los widgets, con modo oscuro y compatibilidad con los estilos con color de iOS.
-            • Mejoras de rendimiento y estabilidad.
+            • Agrega a todos tus pacientes de una vez: pega tu lista y Cardigan acomoda nombres, días, horas y honorarios.
+            • Cierra el día en un minuto: confirma quién vino, quién pagó y qué anotar.
+            • Pide un pago por WhatsApp con un mensaje listo para enviar.
+            • Inicio más claro: tu próxima sesión primero, con la última nota y el saldo.
+            • Tu mes en Cardigan: sesiones, horas e ingresos, con una imagen para compartir.
+            • Corregimos los pagos de hace varios meses que no aparecían en «Este año».
+            • Diseño más cuidado en todas las pantallas.
 
             Gracias por usar Cardigan. Si tienes comentarios, escríbenos desde Ajustes.
         run: node scripts/submit-app-store.mjs
