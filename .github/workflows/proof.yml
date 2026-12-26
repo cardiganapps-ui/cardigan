@@ -1,13 +1,24 @@
-name: proof
+name: probe
 on: push
 jobs:
-  fails-on-purpose:
-    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+  probe:
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [xcode-27, macos-26]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 20
     steps:
-      - run: exit 1
-  main-would-not-ignore:
-    runs-on: ubuntu-latest
-    steps:
+      - uses: actions/checkout@v4
       - run: |
-          echo "branch: ${{ github.ref != 'refs/heads/main' }}"
+          set -eo pipefail
+          cd probe && mkdir Probe.app && cp Info.plist Probe.app/
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios17.0-simulator -o Probe.app/Probe GlassTabBar.swift Probe.swift
+          codesign -s - --force Probe.app
+          xcrun simctl list devices available | grep -E "^--|iPhone" | tail -20
+          UDID=$(xcrun simctl list devices available | grep -A3 "^-- iOS" | grep iPhone | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcrun simctl install "$UDID" Probe.app
+          (sleep 90; xcrun simctl terminate "$UDID" mx.cardigan.probe) &
+          xcrun simctl launch --console-pty "$UDID" mx.cardigan.probe || true
