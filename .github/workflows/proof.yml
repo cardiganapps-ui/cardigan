@@ -1,0 +1,13 @@
+name: proof
+on: push
+jobs:
+  fails-on-purpose:
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  main-would-not-ignore:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "branch: ${{ github.ref != 'refs/heads/main' }}"
