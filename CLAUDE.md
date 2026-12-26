@@ -369,6 +369,13 @@ Until then, runtime logs are visible only in the Vercel dashboard's Functions ta
 ### iOS → TestFlight builds (Capacitor + GitHub Actions)
 The native iOS app is built and shipped to TestFlight by `.github/workflows/ios-build.yml` (macOS runner: `npm run build` → `cap add ios` + `cap sync` → archive → export IPA → `xcrun altool --upload-app`). The `ios/` dir is generated fresh each run, never committed.
 
+**Toolchain: Xcode 27 / iOS 27 SDK** (runner `xcode-27`; Apple requires it from April 2027). Keep the same runner in `ios-build.yml`, `ios-widget-dryrun.yml` and `ios-compile-check.yml`. Rules that come with it:
+- The app **must** use the UIScene life cycle (Capacitor 8.5+). Without a scene manifest it compiles and then crashes at launch on iOS 27.
+- `ios-config/SceneDelegate.swift` replaces the template's file and owns the window: root VC (`CardiganBridgeViewController`, which feeds the widgets), Home Screen quick actions, links, icon badge. **iOS no longer calls the AppDelegate versions of those methods**, so new code for them goes there. Push registration stays in AppDelegate.
+- `apply-ios-config.sh` removes the storyboard keys from Info.plist; with them, a second hidden web view loads on every launch.
+- `ios-widget-dryrun.yml` also launches the app in a simulator (`scripts/ios-launch-check.sh`) and keeps screenshots. Get it green on the branch before merging native changes.
+- To go back: `runs-on: macos-26` in the three workflows. The scene code also works with Xcode 26.
+
 **Triggers:** push to `main` touching app code (the workflow ignores `**.md`, `android/**`, `scripts/**` except `apply-ios-config.sh`, and `.github/**` except itself), or a manual `workflow_dispatch` on `ios-build.yml`. The build number is `github.run_number` (monotonic — Apple requires each upload's `CURRENT_PROJECT_VERSION` to strictly increase). The **marketing version** (`CFBundleShortVersionString`) is derived automatically at build time from App Store Connect (`scripts/resolve-ios-version.mjs`) — no manual bump needed; details under "build-failure triage" below.
 
 **⚠️ Apple's daily upload limit is the real constraint — BATCH your pushes to `main`.** App Store Connect caps TestFlight uploads per app per rolling ~24h. When exhausted, the build still **compiles, archives, and exports the IPA successfully** — only the final upload step fails with:
