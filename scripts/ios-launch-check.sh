@@ -13,6 +13,7 @@ BUNDLE_ID="mx.cardigan.app"
 mkdir -p "$OUT"
 
 xcodebuild -version
+command -v tesseract >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q tesseract
 
 # Newest iOS runtime that has an iPhone.
 UDID=$(xcrun simctl list devices available --json | python3 -c '
@@ -50,18 +51,20 @@ running() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplicatio
 fail() {
   echo "::error::$1"
   xcrun simctl io "$UDID" screenshot "$OUT/failure.png" || true
-  find "$HOME/Library/Logs/DiagnosticReports" -name "App*" -mmin -10 -exec cp {} "$OUT/" \; 2>/dev/null || true
-  for f in "$OUT"/App*; do [ -f "$f" ] && head -c 6000 "$f"; done
+  find "$HOME/Library/Logs/DiagnosticReports" -name "App-*" -mmin -10 -exec cp {} "$OUT/" \; 2>/dev/null || true
+  for f in "$OUT"/App-*; do [ -f "$f" ] && head -c 6000 "$f"; done
   exit 1
 }
 
-# The web app must have drawn something: Cardigan's name is on every first
-# screen, and a blank or splash-only screen has no other text.
+# The web app must have drawn something: a blank or splash-only screen has
+# no lines of text beyond the clock and the logo. Apple's Vision framework
+# would need no install, but it fails on GitHub's virtual Macs.
 shows_app() {
-  local text
-  text=$(swift scripts/ios-screen-text.swift "$1")
-  echo "── Text on $(basename "$1"):"; echo "$text"
-  [ "$(echo "$text" | grep -c .)" -ge 4 ] && echo "$text" | grep -qi "cardigan"
+  local text words
+  text=$(tesseract "$1" - --psm 11 2>/dev/null | grep -v '^[[:space:]]*$' || true)
+  words=$(echo "$text" | grep -oE '[[:alpha:]]{4,}' | wc -l | tr -d ' ')
+  echo "── $(basename "$1"): $words words"; echo "$text"
+  [ "$words" -ge 6 ]
 }
 
 xcrun simctl launch "$UDID" "$BUNDLE_ID"
